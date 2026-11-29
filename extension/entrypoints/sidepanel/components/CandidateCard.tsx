@@ -65,9 +65,12 @@ export default function CandidateCard({
         </button>
       ) : (
         <p className="mt-3 text-xs text-zinc-500">
-          Example listing only. Jev does not purchase tickets.
+          {candidate.data.module === "tickets"
+            ? "Example listing only. Jev does not purchase tickets."
+            : "Example search result. No booking requested."}
         </p>
       )}
     </article>
   );
 }
+

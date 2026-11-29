@@ -9,6 +9,8 @@ import type {
 
 import CandidateCard from "./components/CandidateCard";
 import ConfirmDialog from "./components/ConfirmDialog";
+import WatchesPage from "./pages/WatchesPage";
+import SettingsPage from "./pages/SettingsPage";
 import { mockSearch, mockBook } from "./mockBackend";
 
 const quickActions = [
@@ -54,6 +56,7 @@ export default function App() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    if (messages.length === 0) return;
     bottomRef.current?.scrollIntoView({
       behavior: "smooth",
     });
@@ -378,12 +381,7 @@ export default function App() {
           </footer>
         </>
       ) : (
-        <main className="flex-1 overflow-y-auto p-4">
-          <h2 className="text-xl font-bold capitalize">{page}</h2>
-          <p className="mt-2 text-sm text-zinc-500">
-            This section is under development.
-          </p>
-        </main>
+        page === "watches" ? <WatchesPage /> : <SettingsPage />
       )}
 
       {selected && (
@@ -396,3 +394,5 @@ export default function App() {
     </div>
   );
 }
+
+
