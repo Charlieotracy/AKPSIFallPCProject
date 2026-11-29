@@ -6,16 +6,16 @@ from .questions import QUESTIONS, get_question
 from .thresholds import DEFAULT_THRESHOLDS, load_thresholds, passes_threshold
 
 __all__ = [
-    "decide",
+    "DEFAULT_THRESHOLDS",
+    "QUESTIONS",
+    "AnthropicFallback",
+    "Decision",
+    "HeuristicFallback",
     "JevClient",
     "JevUnavailableError",
-    "Decision",
     "Question",
-    "QUESTIONS",
+    "decide",
     "get_question",
-    "DEFAULT_THRESHOLDS",
     "load_thresholds",
     "passes_threshold",
-    "HeuristicFallback",
-    "AnthropicFallback",
 ]

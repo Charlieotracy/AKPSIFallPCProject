@@ -42,6 +42,7 @@ for the design this follows.
 
 ```
 cd backend
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-.venv/bin/python -m pytest -q
+uv sync --extra dev
+uv run pytest -q tests/test_decide.py
+uv run python ../evals/harness.py   # eval baseline
 ```

@@ -1,6 +1,5 @@
-import os
 
-from app.agent.jev import JevClient, Question, decide
+from app.agent.jev import JevClient, decide
 from app.agent.jev.models import Decision
 from app.agent.jev.questions import QUESTIONS, get_question
 from app.agent.jev.thresholds import DEFAULT_THRESHOLDS, passes_threshold

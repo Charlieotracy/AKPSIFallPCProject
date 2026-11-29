@@ -52,7 +52,7 @@ def timed_call(question: str, source: str, call_logger: CallLogger = _default_lo
 
     try:
         yield finish
-    except Exception as exc:  # noqa: BLE001 - we want to log then re-raise
+    except Exception as exc:
         result["ok"] = False
         result["error"] = str(exc)
         raise

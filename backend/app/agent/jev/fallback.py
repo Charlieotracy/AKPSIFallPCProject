@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 import os
 import re
-from typing import Protocol
+from typing import ClassVar, Protocol
 
 from .models import Decision, Question
 
@@ -26,7 +26,7 @@ class FallbackClassifier(Protocol):
 class HeuristicFallback:
     """Keyword/structure-based guesses. No network calls."""
 
-    _ROUTE_KEYWORDS = {
+    _ROUTE_KEYWORDS: ClassVar[dict[str, list[str]]] = {
         "courses": ["course", "class", "seat", "enroll", "section", "lecture"],
         "uhs": ["uhs", "doctor", "appointment", "clinic", "sick", "vaccine", "health"],
         "cbtf": ["cbtf", "exam", "midterm", "final", "prairietest", "testing center"],
