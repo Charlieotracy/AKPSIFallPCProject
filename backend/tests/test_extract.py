@@ -125,6 +125,18 @@ def test_user_turn_has_weekday_and_wraps_message():
     turn = build_user_turn("book my midterm", SAMPLE_NOW)
     assert "Monday 2026-11-16 10:00" in turn
     assert "<message>\nbook my midterm\n</message>" in turn
+    assert "<known>" not in turn
+
+
+def test_user_turn_puts_known_params_before_the_message():
+    known = {"kind": "book", "params": {"course": None, "exam": "Midterm"}}
+    turn = build_user_turn("CS 354", SAMPLE_NOW, known)
+    assert turn.index("<known>") < turn.index("<message>")
+    assert '"exam": "Midterm"' in turn
+
+
+def test_system_prompt_explains_follow_up_answers():
+    assert "<known>" in build_system_prompt("cbtf")
 
 
 # --- extract() with a fake client --------------------------------------------------------
@@ -138,12 +150,20 @@ async def test_extract_returns_result_and_sends_expected_request():
 
     assert (result.module, result.kind, result.missing) == ("cbtf", "book", [])
     assert result.params.course == "CS 354"
-    assert result.prompt_version == "extract_v1"
+    assert result.prompt_version == "extract_v2"
     (call,) = client.calls
     assert call["output_format"] is CbtfExtraction
     assert call["fallbacks"] == "default"
     assert call["output_config"] == {"effort": "low"}
     assert "**cbtf**" in call["system"]
+
+
+async def test_extract_sends_known_params_on_a_follow_up():
+    client = FakeClient(CbtfExtraction(kind="book", params=CbtfParams(course="CS 354")))
+    known = {"kind": "book", "params": {"exam": "Midterm"}}
+    await extract("cbtf", "CS 354", client=client, now=SAMPLE_NOW, known=known)
+    (call,) = client.calls
+    assert '"exam": "Midterm"' in call["messages"][0]["content"]
 
 
 async def test_extract_reports_missing_fields():

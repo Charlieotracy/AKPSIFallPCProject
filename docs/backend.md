@@ -13,6 +13,8 @@ Related documents:
 | Contributor | Role (team plan) | Backend contributions |
 | --- | --- | --- |
 | Krishiv | P2: Backend core and tech lead | Backend foundation: the design and its review, the implementation described under [Current functionality](#current-functionality), and the backend CI workflow. |
+| Ari | P5: Jev layer and evals | Jev wrapper `decide()`, question library, thresholds, fallback classifiers, eval datasets and harness (`app/agent/jev/`, `evals/`). |
+| Jeffrey | P4: Orchestrator | Parameter schemas and `extract()`, and `POST /chat`: routing, follow-up questions, reply wording, and `provide_info()` for follow-up answers (`app/agent/orchestrator/`, `app/api/chat.py`). |
 
 ## Current functionality
 
@@ -23,6 +25,7 @@ The backend foundation is the first backend contribution. It provides the base t
   - `tasks`: one row per user request;
   - `task_events`: the status history of each task.
 - **Task state machine.** Twelve statuses, a table of allowed moves between them, and a service function, `transition()`, through which application code changes a task's status.
+- **Chat route.** `POST /chat` turns one message into a task, or answers a follow-up question on a `needs_info` task. See [Chat](#chat).
 - **Read-only task routes.** `GET /tasks` and `GET /tasks/{id}` return tasks for the current user. Identity is a fixed development user that `Settings` only allows when `APP_ENV` is `local` or `test`.
 - **Tests and CI.**
   - 139 tests passed locally on SQLite and on PostgreSQL 14.
@@ -65,6 +68,26 @@ exits:    any non-final status → failed or handed_off; any except executing �
 - **Guarded booking move.** `transition()` always refuses `awaiting_confirm → executing`. A later contribution adds a dedicated operation for this move that requires a confirm token.
 - **Final statuses.** `done`, `failed`, `handed_off` and `cancelled` have no outgoing moves. A retry or a refinement is a new task.
 
+### Chat
+
+`POST /chat` takes `{"message", "module"?, "task_id"?, "expected_version"?}` and returns `{"outcome", "reply", "task", "missing", "choices"}`.
+
+```text
+new message:  Jev route ──► extract() ──► missing fields? ──► Jev ready (first turn only)
+                 │                            │                    │
+        unsure: outcome clarify_module   needs_info +        confident "no": needs_info
+        "other": outcome out_of_scope    follow-up question  + one refine question
+                                                             otherwise: ready
+follow-up:    task_id + expected_version ──► extract() with the known params ──► merge
+              ──► provide_info(): needs_info → ready (info_provided), or stays needs_info
+                  (missing_info) with the partial answer saved
+```
+
+- **Outcomes are 200s.** `task` (created or updated), `clarify_module` (show `choices`, resend the same message with `module`), `out_of_scope`, `rephrase`. Errors are only for bad requests: 404 unknown or another user's task, 409 stale version or a task not in `needs_info`, 422 invalid body, 503 no `ANTHROPIC_API_KEY`.
+- **No message text is stored or logged.** Only schema-shaped params reach `tasks.params`, Jev `ready` gets params only, and replies are templates built from params (`app/agent/orchestrator/replies.py`).
+- **Thresholds.** Below the `route` threshold the user picks a module. An unsure `ready` does not block, because `missing_fields()` already guarantees the required fields and nothing is booked without confirmation.
+- **`provide_info()`** is the second service function that changes a status. It only accepts `needs_info` tasks, sends `needs_info → ready` through `check_transition`, and writes one event per version like `transition()`. The `needs_info → needs_info` event (reason `missing_info`) records a saved partial answer.
+
 ### Concurrency
 
 Two updates to the same task can arrive close together. For example, a user cancels while a search result is being recorded. Each task has a `version` number. The caller passes the version it last read, and the update applies only if the row still has that version:
@@ -94,26 +117,19 @@ These are the planned connection points. Only the read-only task routes exist to
 
 | Teammate | Component | Connection | Status |
 | --- | --- | --- | --- |
-| Jeffrey (P4) | Orchestrator, `extract()` | `/chat` calls `extract()`, then `create_task()`. The typed params schemas move to `app/schemas/` and replace the inline UHS checks in `create_task`. | Planned |
-| Ari (P5) | Jev wrapper, `decide()` | `/decide` calls `decide()` in a thread pool, because it is synchronous. `Decision.raw` is not stored for UHS tasks. | Planned |
-| Arya (P1) | Side panel | `GET /tasks` returns the `TaskList` shape in `app/schemas/tasks.py`. Generated TypeScript types follow in the contracts work. | Available |
+| Jeffrey (P4) | Orchestrator, `extract()` | `/chat` calls `handle_message()`, then `create_task()` or `provide_info()`. Still open: moving the typed params schemas to `app/schemas/` to replace the inline UHS checks in `create_task`. | Available |
+| Ari (P5) | Jev wrapper, `decide()` | `/chat` calls `decide()` in a worker thread for `route` and `ready`. `/decide` for adapters is still planned. `Decision.raw` is not stored for UHS tasks. | `/chat` available, `/decide` planned |
+| Arya (P1) | Side panel | `GET /tasks` returns the `TaskList` shape in `app/schemas/tasks.py`. `POST /chat` returns `ChatResponse` (`app/api/chat.py`) and can replace the first step of `mockSearch`. Generated TypeScript types follow in the contracts work. | Available |
 | Rohan (P3) | Java Watch Service | HTTP between services; each service keeps its own database. A watch firing produces an event, and the watch task stays in `watching`. | To be designed |
 | Charlie (P6) | Site adapters | Adapter results move tasks through `transition()`. Adapters do not write to the database. | Planned |
 
-**Merging the open backend branches:**
-
-- `ari/jev-wrapper-and-evals` adds `backend/pytest.ini`. That file must be removed when the branch merges: pytest reads it instead of `[tool.pytest.ini_options]` in `pyproject.toml`, and the async tests then fail.
-- `jeffrey/chat-to-task` adds its own `backend/pyproject.toml`. When the branch is rebased:
-  - its dependencies are combined with the existing ones;
-  - its `tzdata` dependency, `package-data` and `live` test marker are kept;
-  - `pytest-asyncio` is raised to `>=0.24`;
-  - `uv lock` regenerates the lock file.
+**Merged branches:** `arya/frontend-core`, `ari/jev-wrapper-and-evals` and `jeffrey/chat-to-task` are on `main`. As planned, `backend/pytest.ini` and `requirements.txt` were dropped, the dependencies were combined in `pyproject.toml`, and `uv.lock` was regenerated.
 
 ## Planned work
 
 1. Contracts: JSON Schema export from the Pydantic models, generated TypeScript types for the extension, and a CI check that they stay in sync.
 2. Users and authentication: invite codes and bearer tokens, replacing the development identity behind `get_current_user`.
-3. `/chat`: route a message, extract parameters, create a task.
+3. ~~`/chat`: route a message, extract parameters, create a task.~~ Done (Jeffrey).
 4. WebSocket and candidate storage.
 5. `/decide` and `/confirm`, including confirm tokens and the guarded execution operation.
 6. `/watches`, integrated with the Watch Service.
@@ -123,4 +139,5 @@ These are the planned connection points. Only the read-only task routes exist to
 
 | Date | Change | Author | Summary |
 | --- | --- | --- | --- |
+| 2026-11-28 | Merge open branches; `POST /chat` (PR number pending) | Jeffrey | Merged `arya/frontend-core`, `ari/jev-wrapper-and-evals` and `jeffrey/chat-to-task`. Added `POST /chat` (route, extract, follow-up questions, reply templates), `provide_info()`, `ANTHROPIC_API_KEY` / `JEV_API_KEY` / `JEV_API_BASE_URL` settings, extraction prompt v2 with known params. |
 | 2026-11-23 | Backend foundation (PR number pending) | Krishiv | FastAPI app and settings, `tasks` and `task_events` migration, 12-status state machine with kind limits and a guarded booking move, compare-and-swap transitions, read-only task routes, 139 tests (passed locally on SQLite and PostgreSQL 14), and a backend CI workflow (not yet run on GitHub). |

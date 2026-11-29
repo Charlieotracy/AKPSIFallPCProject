@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import field_validator, model_validator
+from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 LOCAL_SQLITE_URL = "sqlite+aiosqlite:///./jev_uw_local.db"
@@ -27,10 +27,20 @@ class Settings(BaseSettings):
     app_env: Literal["local", "test", "prod"] = "prod"
     dev_identity_enabled: bool = False
     database_url: str | None = None
+    # POST /chat. Unset ANTHROPIC_API_KEY: /chat answers 503. Unset JEV_API_KEY: every Jev
+    # decision uses the fallback classifier (Claude if ANTHROPIC_API_KEY is set, else offline).
+    anthropic_api_key: SecretStr | None = None
+    jev_api_key: SecretStr | None = None
+    jev_api_base_url: str | None = None
 
-    @field_validator("database_url")
+    @field_validator("database_url", "jev_api_base_url")
     @classmethod
     def _empty_url_is_unset(cls, value: str | None) -> str | None:
+        return value or None
+
+    @field_validator("anthropic_api_key", "jev_api_key", mode="before")
+    @classmethod
+    def _empty_key_is_unset(cls, value: object) -> object:
         return value or None
 
     @model_validator(mode="after")

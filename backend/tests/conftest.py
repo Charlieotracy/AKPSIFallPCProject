@@ -21,7 +21,14 @@ import pytest
 
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL") or None
 ALEMBIC_INI = Path(__file__).resolve().parents[1] / "alembic.ini"
-_SETTINGS_ENV_VARS = ("APP_ENV", "DEV_IDENTITY_ENABLED", "DATABASE_URL")
+_SETTINGS_ENV_VARS = (
+    "APP_ENV",
+    "DEV_IDENTITY_ENABLED",
+    "DATABASE_URL",
+    "ANTHROPIC_API_KEY",
+    "JEV_API_KEY",
+    "JEV_API_BASE_URL",
+)
 
 
 @pytest.fixture(autouse=True)

@@ -94,9 +94,10 @@ class HeuristicFallback:
 class AnthropicFallback:
     """Calls Claude as the fallback classifier. Requires ANTHROPIC_API_KEY."""
 
-    def __init__(self, model: str = "claude-sonnet-5-5") -> None:
+    def __init__(self, model: str = "claude-sonnet-5-5", api_key: str | None = None) -> None:
         self.model = model
-        self._api_key = os.environ.get("ANTHROPIC_API_KEY")
+        # api_key lets the backend pass the key from Settings (.env isn't in os.environ).
+        self._api_key = api_key or os.environ.get("ANTHROPIC_API_KEY")
 
     def classify(self, name: str, question: Question, state: str | dict) -> Decision:
         if not self._api_key:

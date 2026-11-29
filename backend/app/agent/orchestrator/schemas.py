@@ -130,6 +130,33 @@ class TicketsParams(_Params):
 
 ModuleParams = CoursesParams | UhsParams | CbtfParams | TicketsParams
 
+PARAMS_MODELS: dict[Module, type[_Params]] = {
+    "courses": CoursesParams,
+    "uhs": UhsParams,
+    "cbtf": CbtfParams,
+    "tickets": TicketsParams,
+}
+
+
+def merge_params(module: Module, known: dict, new: _Params) -> _Params:
+    """Combine params from an earlier turn with params extracted from a follow-up answer.
+
+    A null or empty value in the new extraction keeps the known value, and so does the field's
+    default (e.g. tickets `quantity` 1) when a non-default value is known. Anything else
+    replaces it. The prompt asks Claude to repeat known values; this covers it when it doesn't.
+    Trade-off: an explicit change back to a default ("just 1 ticket") is kept as the old value.
+    """
+    model = PARAMS_MODELS[module]
+    merged = model.model_validate(known).model_dump()
+    for name, value in new.model_dump().items():
+        if value is None or value == []:
+            continue
+        default = model.model_fields[name].get_default(call_default_factory=True)
+        if value == default and merged[name] not in (None, [], default):
+            continue
+        merged[name] = value
+    return model.model_validate(merged)
+
 
 # What Claude returns: a task kind plus that module's params. The kind enum is per
 # module, so the schema itself rules out invalid combinations.
