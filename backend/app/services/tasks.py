@@ -179,6 +179,67 @@ async def transition(
     return await apply_transition(session, task, to_status=to_status, reason=reason)
 
 
+async def provide_info(
+    session: AsyncSession,
+    *,
+    user_id: str,
+    task_id: uuid.UUID,
+    expected_version: int,
+    params: dict[str, Any],
+    complete: bool,
+) -> TaskRow:
+    """Store the params from a follow-up answer on a `needs_info` task.
+
+    `complete=True` moves the task to `ready` (reason `info_provided`), through the
+    transition table like any other move. `complete=False` keeps it in `needs_info`
+    (reason `missing_info`) with the partial answer saved. Either way the version goes up
+    by one and exactly one event is written, so every version still has its event.
+    Params go through the same creation rules as `create_task`.
+    """
+    task = await load_task(session, user_id=user_id, task_id=task_id)
+    if task.version != expected_version:
+        raise VersionConflict(f"task {task_id} is at version {task.version}")
+    old_status, old_version = TaskStatus(task.status), task.version
+    if old_status is not TaskStatus.NEEDS_INFO:
+        raise IllegalTransition(f"only a needs_info task takes more info, not {old_status}")
+    module, kind = Module(task.module), Kind(task.kind)
+    _check_creation_rules(module, kind, params)
+
+    if complete:
+        to_status, reason = TaskStatus.READY, ReasonCode.INFO_PROVIDED
+        check_transition(kind, old_status, to_status)
+    else:
+        to_status, reason = TaskStatus.NEEDS_INFO, ReasonCode.MISSING_INFO
+
+    result = await session.execute(
+        update(TaskRow)
+        .where(
+            TaskRow.id == task.id,
+            TaskRow.user_id == user_id,
+            TaskRow.status == old_status,
+            TaskRow.version == old_version,
+        )
+        .values(params=params, status=to_status, version=old_version + 1, updated_at=utcnow())
+        .execution_options(synchronize_session=False)
+    )
+    if result.rowcount == 0:
+        raise VersionConflict(f"task {task.id} changed since version {old_version}")
+
+    session.add(
+        TaskEventRow(
+            task_id=task.id,
+            version=old_version + 1,
+            from_status=old_status,
+            to_status=to_status,
+            reason_code=reason,
+            created_at=utcnow(),
+        )
+    )
+    await session.flush()
+    await session.refresh(task)
+    return task
+
+
 async def list_tasks(
     session: AsyncSession, *, user_id: str, limit: int = LIST_LIMIT
 ) -> list[TaskRow]:
