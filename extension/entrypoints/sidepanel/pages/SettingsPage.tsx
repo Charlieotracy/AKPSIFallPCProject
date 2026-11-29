@@ -106,6 +106,12 @@ export default function SettingsPage() {
 
       <section className="mt-4 rounded-xl border border-zinc-200 bg-white p-4">
         <h3 className="font-semibold">Privacy and security</h3>
+        <div className="mt-3 rounded-lg bg-zinc-50 p-3 text-xs leading-relaxed text-zinc-600">
+          Jev uses Chrome side panel access and permission to communicate
+          with the local development backend. UW website access and
+          automated sign-in are not enabled in this frontend.
+          Demo mode does not contact the scheduling API.
+        </div>
         <ul className="mt-3 list-disc space-y-2 pl-4 text-sm text-zinc-600">
           <li>Never enter your NetID password into Jev.</li>
           <li>Authenticate through official UW websites.</li>
@@ -117,3 +123,4 @@ export default function SettingsPage() {
     </main>
   );
 }
+
