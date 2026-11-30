@@ -8,7 +8,8 @@ Follow-up answer (task_id + expected_version):
 
 Conversation outcomes are 200s; `outcome` says which one. Only request problems are errors:
 404 unknown or another user's task, 409 task not in needs_info or a stale version, 503 no
-LLM configured or Claude unreachable. The message text is never stored or logged; only
+LLM client (never in practice: without ANTHROPIC_API_KEY the app uses offline rules) or Claude
+unreachable. The message text is never stored or logged; only
 schema-shaped params are.
 """
 
@@ -69,7 +70,7 @@ def get_llm_client(request: Request) -> anthropic.AsyncAnthropic:
     if client is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="chat is not configured: set ANTHROPIC_API_KEY",
+            detail="chat is not configured",
         )
     return client
 

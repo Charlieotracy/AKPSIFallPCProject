@@ -37,6 +37,46 @@ EXPECTED = {
         "indexes": set(),
         "fks": {"fk_task_events_task_id_tasks"},
     },
+    "candidates": {
+        "pk": "pk_candidates",
+        "checks": set(),
+        "indexes": {"ix_candidates_task_id_rank"},
+        "fks": {"fk_candidates_task_id_tasks"},
+    },
+    "confirm_tokens": {
+        "pk": "pk_confirm_tokens",
+        "checks": set(),
+        "indexes": {"ix_confirm_tokens_task_id"},
+        "fks": {"fk_confirm_tokens_task_id_tasks", "fk_confirm_tokens_candidate_id_candidates"},
+    },
+    "reservations": {
+        "pk": "pk_reservations",
+        "checks": set(),
+        "indexes": set(),
+        "fks": {"fk_reservations_task_id_tasks", "fk_reservations_candidate_id_candidates"},
+    },
+    "watches": {
+        "pk": "pk_watches",
+        "checks": {"ck_watches_status"},
+        "indexes": {"ix_watches_user_id_created_at", "ix_watches_status_next_check_at"},
+        "fks": {"fk_watches_task_id_tasks"},
+    },
+    "alerts": {
+        "pk": "pk_alerts",
+        "checks": set(),
+        "indexes": {"ix_alerts_user_id_created_at"},
+        "fks": {"fk_alerts_watch_id_watches"},
+    },
+    "user_preferences": {
+        "pk": "pk_user_preferences",
+        "checks": {
+            "ck_user_preferences_preferred_time",
+            "ck_user_preferences_notification_channel",
+        },
+        "indexes": set(),
+        "fks": set(),
+    },
+    "api_tokens": {"pk": "pk_api_tokens", "checks": set(), "indexes": set(), "fks": set()},
 }
 
 
@@ -66,5 +106,30 @@ def test_upgrade_downgrade_upgrade(tmp_path):
 
         command.upgrade(cfg, "head")
         assert set(EXPECTED) <= set(inspect(sync_engine).get_table_names())
+    finally:
+        sync_engine.dispose()
+
+
+def test_0002_downgrade_restores_the_old_reason_constraint(tmp_path):
+    """Down to 0001 and back: the reason-code CHECK is replaced both ways on SQLite."""
+    from sqlalchemy import text
+
+    db_path = tmp_path / "r.db"
+    cfg = _config(db_path)
+    sync_engine = create_engine(f"sqlite:///{db_path}")
+    try:
+        command.upgrade(cfg, "head")
+        command.downgrade(cfg, "0001")
+        with sync_engine.connect() as conn:
+            sql = conn.execute(
+                text("SELECT sql FROM sqlite_master WHERE name = 'task_events'")
+            ).scalar_one()
+        assert "seat_opened" not in sql and "internal_error" in sql
+        command.upgrade(cfg, "head")
+        with sync_engine.connect() as conn:
+            sql = conn.execute(
+                text("SELECT sql FROM sqlite_master WHERE name = 'task_events'")
+            ).scalar_one()
+        assert "seat_opened" in sql
     finally:
         sync_engine.dispose()

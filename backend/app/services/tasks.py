@@ -124,15 +124,48 @@ async def load_task(session: AsyncSession, *, user_id: str, task_id: uuid.UUID) 
     return task
 
 
+_SETTABLE_COLUMNS = frozenset({"outcome", "selected_candidate_id"})
+
+
 async def apply_transition(
+    session: AsyncSession,
+    task: TaskRow,
+    *,
+    to_status: TaskStatus,
+    reason: ReasonCode,
+    values: dict[str, Any] | None = None,
+) -> TaskRow:
+    """Move `task` to `to_status` and write its event. `values` may also set `outcome` or
+    `selected_candidate_id` in the same conditional UPDATE. Guarded edges are refused."""
+    return await _move(session, task, to_status=to_status, reason=reason, values=values)
+
+
+async def apply_authorized_transition(
     session: AsyncSession, task: TaskRow, *, to_status: TaskStatus, reason: ReasonCode
+) -> TaskRow:
+    """Only for app.services.confirm, after it consumed a valid confirm token in this same
+    transaction. Allows the guarded awaiting_confirm -> executing edge."""
+    return await _move(session, task, to_status=to_status, reason=reason, authorized=True)
+
+
+async def _move(
+    session: AsyncSession,
+    task: TaskRow,
+    *,
+    to_status: TaskStatus,
+    reason: ReasonCode,
+    values: dict[str, Any] | None = None,
+    authorized: bool = False,
 ) -> TaskRow:
     if not isinstance(reason, ReasonCode):
         raise TypeError("reason must be a ReasonCode")
+    extra = dict(values or {})
+    if set(extra) - _SETTABLE_COLUMNS:
+        raise ValueError(f"cannot set {sorted(set(extra) - _SETTABLE_COLUMNS)} in a transition")
     to_status = TaskStatus(to_status)
     # Snapshot first. Nothing below reads task.status or task.version after the UPDATE.
     old_status, old_version = TaskStatus(task.status), task.version
-    check_transition(Kind(task.kind), old_status, to_status)
+    check_transition(Kind(task.kind), old_status, to_status, authorized=authorized)
 
     result = await session.execute(
         update(TaskRow)
@@ -142,7 +175,7 @@ async def apply_transition(
             TaskRow.status == old_status,
             TaskRow.version == old_version,
         )
-        .values(status=to_status, version=old_version + 1, updated_at=utcnow())
+        .values(status=to_status, version=old_version + 1, updated_at=utcnow(), **extra)
         # Keep SQLAlchemy from rewriting the in-memory task before the event is written.
         .execution_options(synchronize_session=False)
     )

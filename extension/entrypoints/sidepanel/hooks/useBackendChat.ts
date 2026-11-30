@@ -60,6 +60,7 @@ export function useBackendChat() {
 
   return {
     task,
+    setTask,
     choices,
     submit,
     chooseModule,

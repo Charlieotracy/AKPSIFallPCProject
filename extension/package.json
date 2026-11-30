@@ -1,8 +1,8 @@
 {
-  "name": "wxt-react-starter",
+  "name": "jev-uw-extension",
   "version": "0.0.0",
   "private": true,
-  "description": "manifest.json description",
+  "description": "Jev UW side panel: UW-Madison scheduling assistant",
   "type": "module",
   "scripts": {
     "dev": "wxt",
@@ -12,7 +12,8 @@
     "zip": "wxt zip",
     "zip:firefox": "wxt zip -b firefox",
     "compile": "tsc --noEmit",
-    "postinstall": "wxt prepare"
+    "postinstall": "wxt prepare",
+    "test": "vitest run"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
@@ -21,10 +22,13 @@
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
+    "@types/jsdom": "^21.1.7",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@wxt-dev/module-react": "^1.1.5",
+    "jsdom": "^26.1.0",
     "typescript": "^5.9.3",
+    "vitest": "^3.2.4",
     "web-ext": "^10.5.0",
     "wxt": "^0.21.3"
   }

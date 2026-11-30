@@ -26,3 +26,15 @@ class VersionConflict(TaskError):
 
 class InvalidTaskParams(TaskError):
     """Task params break a creation rule."""
+
+
+class CandidateNotFound(TaskError):
+    """No such candidate on this task."""
+
+
+class ConfirmationRequired(TaskError):
+    """A commit was attempted without a valid, unused confirm token for this exact candidate."""
+
+
+class WatchNotFound(TaskError):
+    """No watch with this id for this user."""

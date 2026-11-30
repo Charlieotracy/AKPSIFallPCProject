@@ -58,7 +58,16 @@ class CoursesParams(_Params):
     term: str | None = Field(
         None, description='Season and year, e.g. "Spring 2027". Null if not said.'
     )
-    section: str | None = Field(None, description='Section if named, e.g. "LEC 002", "DIS 301".')
+    section: str | None = Field(
+        None,
+        description='Section if named, as TYPE NNN, e.g. "LEC 002", "DIS 301" '
+        '("lecture 1" -> "LEC 001", "discussion 301" -> "DIS 301").',
+    )
+    open_only: bool = Field(
+        False,
+        description="True when the user asks only for open sections or available seats "
+        '(e.g. "open sections of CS 354"). False for watch requests and plain searches.',
+    )
     days: list[Weekday] = Field(default_factory=list, description="Days the class should meet on.")
     earliest_time: time | None = Field(
         None, description="Class should start at or after this time."

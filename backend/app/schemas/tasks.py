@@ -25,6 +25,9 @@ class TaskOut(BaseModel):
     params: dict[str, Any]
     created_at: datetime
     updated_at: datetime
+    selected_candidate_id: UUID | None = None
+    # A handoff ({"type": "handoff", ...}) or a verified reservation ({"type": "reservation"}).
+    outcome: dict[str, Any] | None = None
     # user_id is deliberately not exposed.
 
 

@@ -109,3 +109,18 @@ To build the extension:
     npm run build
 
 The API client currently uses http://127.0.0.1:8000.
+
+## Integration update (finish/fixture-demo)
+
+The side panel now runs against the integrated backend by default (**Live**; the header toggle
+switches to the original simulated **Demo**):
+
+- Chat → `/chat`, then `/tasks/{id}/run`; cards come from the backend with real preference
+  fit, reasons and availability. Open-only searches show full sections separately with a
+  "Watch for an open seat" button.
+- The confirm dialog requests a single-use token (`/confirm`); the CBTF content script asks the
+  backend to consume it before clicking Reserve on the saved fixture page; the backend verifies
+  the confirmation page and the panel shows the reservation with an `.ics` download.
+- Watches and alerts come from the backend (pause, resume, check now, delete); Settings saves
+  preferences to the backend and holds the backend URL and API token.
+- `apiClient.ts` now re-exports `lib/api.ts`, shared with the background worker.

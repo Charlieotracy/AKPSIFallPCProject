@@ -28,6 +28,12 @@ _SETTINGS_ENV_VARS = (
     "ANTHROPIC_API_KEY",
     "JEV_API_KEY",
     "JEV_API_BASE_URL",
+    "OPENROUTER_API_KEY",
+    "OPENROUTER_JEV_MODEL",
+    "WATCHER_ENABLED",
+    "WATCH_POLL_SECONDS",
+    "CONFIRM_TOKEN_TTL_SECONDS",
+    "FIXTURES_DIR",
 )
 
 
@@ -62,8 +68,18 @@ async def engine(database_url: str):
         yield eng
     finally:
         async with eng.begin() as conn:
-            await conn.execute(text("DELETE FROM task_events"))
-            await conn.execute(text("DELETE FROM tasks"))
+            for table in (
+                "alerts",
+                "watches",
+                "reservations",
+                "confirm_tokens",
+                "candidates",
+                "task_events",
+                "tasks",
+                "user_preferences",
+                "api_tokens",
+            ):
+                await conn.execute(text(f"DELETE FROM {table}"))
         await eng.dispose()
 
 
@@ -79,7 +95,11 @@ def test_settings(database_url: str):
     from app.config import Settings
 
     return Settings(
-        _env_file=None, app_env="test", dev_identity_enabled=True, database_url=database_url
+        _env_file=None,
+        app_env="test",
+        dev_identity_enabled=True,
+        database_url=database_url,
+        watcher_enabled=False,  # tests call check_due_watches() themselves
     )
 
 

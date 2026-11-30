@@ -3,12 +3,14 @@ import type { Candidate } from "../../../shared/types";
 
 interface Props {
   candidate: Candidate;
+  demo?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
 export default function ConfirmDialog({
   candidate,
+  demo = false,
   onConfirm,
   onCancel,
 }: Props) {
@@ -49,9 +51,14 @@ export default function ConfirmDialog({
         {candidate.label}
       </div>
 
+      {typeof candidate.data.location === "string" && (
+        <p className="-mt-2 mb-3 text-xs text-zinc-500">{candidate.data.location}</p>
+      )}
+
       <p className="text-xs leading-relaxed text-zinc-500">
-        This is a demonstration. Confirming will simulate a booking,
-        but will not make a real reservation.
+        {demo
+          ? "This is a demonstration. Confirming will simulate a booking, but will not make a real reservation."
+          : "Confirming lets Jev press Reserve for this session only, on the saved local fixture page. The backend issues a one-time authorization for this exact option; nothing else can be booked with it."}
       </p>
 
       <div className="mt-5 flex gap-2">

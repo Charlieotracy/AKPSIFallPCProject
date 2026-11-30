@@ -1,0 +1,813 @@
+{
+ "_fixture": "SYNTHETIC course catalog for offline demos and tests. Not UW data. Package objects follow the public enroll API enrollmentPackages shape (docs/course-api.md). Fixture convention: meetingTimeStart/End are milliseconds after local (America/Chicago) midnight; that unit/time zone is UNCONFIRMED for the live API.",
+ "termCode": "1274",
+ "termName": "Spring 2027",
+ "courses": [
+  {
+   "termCode": "1274",
+   "courseId": "024713",
+   "subject": {
+    "subjectCode": "266",
+    "shortDescription": "COMP SCI"
+   },
+   "catalogNumber": "577",
+   "title": "Introduction to Algorithms",
+   "courseDesignation": "COMP SCI 577",
+   "aliases": [
+    "CS 577",
+    "COMPSCI 577"
+   ],
+   "packages": [
+    {
+     "id": "40017",
+     "termCode": "1274",
+     "subjectCode": "266",
+     "courseId": "024713",
+     "catalogNumber": "577",
+     "enrollmentClassNumber": 40017,
+     "packageEnrollmentStatus": {
+      "availableSeats": 0,
+      "waitlistTotal": 12,
+      "status": "CLOSED"
+     },
+     "sections": [
+      {
+       "classUniqueId": {
+        "termCode": "1274",
+        "classNumber": 40017
+       },
+       "type": "LEC",
+       "sectionNumber": "001",
+       "enrollmentStatus": {
+        "capacity": 100,
+        "currentlyEnrolled": 100,
+        "waitlistCapacity": 10,
+        "waitlistCurrentSize": 12,
+        "openSeats": 0,
+        "openWaitlistSpots": 0
+       },
+       "classMeetings": [
+        {
+         "meetingType": "Class",
+         "meetingTimeStart": 34200000,
+         "meetingTimeEnd": 38700000,
+         "meetingDaysList": [
+          "TUESDAY",
+          "THURSDAY"
+         ]
+        }
+       ]
+      }
+     ],
+     "enrollmentPackageUniqueId": {
+      "termCode": "1274",
+      "subjectCode": "266",
+      "catalogNumber": "577",
+      "sessionCode": "A1",
+      "packageId": "001"
+     }
+    },
+    {
+     "id": "40034",
+     "termCode": "1274",
+     "subjectCode": "266",
+     "courseId": "024713",
+     "catalogNumber": "577",
+     "enrollmentClassNumber": 40034,
+     "packageEnrollmentStatus": {
+      "availableSeats": 6,
+      "waitlistTotal": 0,
+      "status": "OPEN"
+     },
+     "sections": [
+      {
+       "classUniqueId": {
+        "termCode": "1274",
+        "classNumber": 40034
+       },
+       "type": "LEC",
+       "sectionNumber": "002",
+       "enrollmentStatus": {
+        "capacity": 100,
+        "currentlyEnrolled": 94,
+        "waitlistCapacity": 0,
+        "waitlistCurrentSize": 0,
+        "openSeats": 6,
+        "openWaitlistSpots": 0
+       },
+       "classMeetings": [
+        {
+         "meetingType": "Class",
+         "meetingTimeStart": 52200000,
+         "meetingTimeEnd": 56700000,
+         "meetingDaysList": [
+          "TUESDAY",
+          "THURSDAY"
+         ]
+        }
+       ]
+      }
+     ],
+     "enrollmentPackageUniqueId": {
+      "termCode": "1274",
+      "subjectCode": "266",
+      "catalogNumber": "577",
+      "sessionCode": "A1",
+      "packageId": "002"
+     }
+    },
+    {
+     "id": "40051",
+     "termCode": "1274",
+     "subjectCode": "266",
+     "courseId": "024713",
+     "catalogNumber": "577",
+     "enrollmentClassNumber": 40051,
+     "packageEnrollmentStatus": {
+      "availableSeats": 0,
+      "waitlistTotal": 3,
+      "status": "WAITLISTED"
+     },
+     "sections": [
+      {
+       "classUniqueId": {
+        "termCode": "1274",
+        "classNumber": 40051
+       },
+       "type": "LEC",
+       "sectionNumber": "003",
+       "enrollmentStatus": {
+        "capacity": 100,
+        "currentlyEnrolled": 100,
+        "waitlistCapacity": 10,
+        "waitlistCurrentSize": 3,
+        "openSeats": 0,
+        "openWaitlistSpots": 7
+       },
+       "classMeetings": [
+        {
+         "meetingType": "Class",
+         "meetingTimeStart": 57600000,
+         "meetingTimeEnd": 62100000,
+         "meetingDaysList": [
+          "MONDAY",
+          "WEDNESDAY"
+         ]
+        }
+       ]
+      }
+     ],
+     "enrollmentPackageUniqueId": {
+      "termCode": "1274",
+      "subjectCode": "266",
+      "catalogNumber": "577",
+      "sessionCode": "A1",
+      "packageId": "003"
+     }
+    }
+   ]
+  },
+  {
+   "termCode": "1274",
+   "courseId": "024697",
+   "subject": {
+    "subjectCode": "266",
+    "shortDescription": "COMP SCI"
+   },
+   "catalogNumber": "354",
+   "title": "Machine Organization and Programming",
+   "courseDesignation": "COMP SCI 354",
+   "aliases": [
+    "CS 354",
+    "COMPSCI 354"
+   ],
+   "packages": [
+    {
+     "id": "40068",
+     "termCode": "1274",
+     "subjectCode": "266",
+     "courseId": "024697",
+     "catalogNumber": "354",
+     "enrollmentClassNumber": 40068,
+     "packageEnrollmentStatus": {
+      "availableSeats": 30,
+      "waitlistTotal": 0,
+      "status": "OPEN"
+     },
+     "sections": [
+      {
+       "classUniqueId": {
+        "termCode": "1274",
+        "classNumber": 40068
+       },
+       "type": "LEC",
+       "sectionNumber": "001",
+       "enrollmentStatus": {
+        "capacity": 100,
+        "currentlyEnrolled": 70,
+        "waitlistCapacity": 0,
+        "waitlistCurrentSize": 0,
+        "openSeats": 30,
+        "openWaitlistSpots": 0
+       },
+       "classMeetings": [
+        {
+         "meetingType": "Class",
+         "meetingTimeStart": 31800000,
+         "meetingTimeEnd": 34800000,
+         "meetingDaysList": [
+          "MONDAY",
+          "WEDNESDAY",
+          "FRIDAY"
+         ]
+        }
+       ]
+      }
+     ],
+     "enrollmentPackageUniqueId": {
+      "termCode": "1274",
+      "subjectCode": "266",
+      "catalogNumber": "354",
+      "sessionCode": "A1",
+      "packageId": "001"
+     }
+    },
+    {
+     "id": "40085",
+     "termCode": "1274",
+     "subjectCode": "266",
+     "courseId": "024697",
+     "catalogNumber": "354",
+     "enrollmentClassNumber": 40085,
+     "packageEnrollmentStatus": {
+      "availableSeats": 4,
+      "waitlistTotal": 0,
+      "status": "OPEN"
+     },
+     "sections": [
+      {
+       "classUniqueId": {
+        "termCode": "1274",
+        "classNumber": 40085
+       },
+       "type": "LEC",
+       "sectionNumber": "002",
+       "enrollmentStatus": {
+        "capacity": 100,
+        "currentlyEnrolled": 96,
+        "waitlistCapacity": 0,
+        "waitlistCurrentSize": 0,
+        "openSeats": 4,
+        "openWaitlistSpots": 0
+       },
+       "classMeetings": [
+        {
+         "meetingType": "Class",
+         "meetingTimeStart": 39600000,
+         "meetingTimeEnd": 44100000,
+         "meetingDaysList": [
+          "TUESDAY",
+          "THURSDAY"
+         ]
+        }
+       ]
+      }
+     ],
+     "enrollmentPackageUniqueId": {
+      "termCode": "1274",
+      "subjectCode": "266",
+      "catalogNumber": "354",
+      "sessionCode": "A1",
+      "packageId": "002"
+     }
+    },
+    {
+     "id": "40102",
+     "termCode": "1274",
+     "subjectCode": "266",
+     "courseId": "024697",
+     "catalogNumber": "354",
+     "enrollmentClassNumber": 40102,
+     "packageEnrollmentStatus": {
+      "availableSeats": 0,
+      "waitlistTotal": 0,
+      "status": "CLOSED"
+     },
+     "sections": [
+      {
+       "classUniqueId": {
+        "termCode": "1274",
+        "classNumber": 40102
+       },
+       "type": "LEC",
+       "sectionNumber": "003",
+       "enrollmentStatus": {
+        "capacity": 100,
+        "currentlyEnrolled": 100,
+        "waitlistCapacity": 0,
+        "waitlistCurrentSize": 0,
+        "openSeats": 0,
+        "openWaitlistSpots": 0
+       },
+       "classMeetings": [
+        {
+         "meetingType": "Class",
+         "meetingTimeStart": 48000000,
+         "meetingTimeEnd": 51000000,
+         "meetingDaysList": [
+          "MONDAY",
+          "WEDNESDAY",
+          "FRIDAY"
+         ]
+        }
+       ]
+      }
+     ],
+     "enrollmentPackageUniqueId": {
+      "termCode": "1274",
+      "subjectCode": "266",
+      "catalogNumber": "354",
+      "sessionCode": "A1",
+      "packageId": "003"
+     }
+    }
+   ]
+  },
+  {
+   "termCode": "1274",
+   "courseId": "024703",
+   "subject": {
+    "subjectCode": "266",
+    "shortDescription": "COMP SCI"
+   },
+   "catalogNumber": "400",
+   "title": "Programming III",
+   "courseDesignation": "COMP SCI 400",
+   "aliases": [
+    "CS 400",
+    "COMPSCI 400"
+   ],
+   "packages": [
+    {
+     "id": "40119",
+     "termCode": "1274",
+     "subjectCode": "266",
+     "courseId": "024703",
+     "catalogNumber": "400",
+     "enrollmentClassNumber": 40119,
+     "packageEnrollmentStatus": {
+      "availableSeats": 0,
+      "waitlistTotal": 0,
+      "status": "CLOSED"
+     },
+     "sections": [
+      {
+       "classUniqueId": {
+        "termCode": "1274",
+        "classNumber": 40119
+       },
+       "type": "LEC",
+       "sectionNumber": "001",
+       "enrollmentStatus": {
+        "capacity": 100,
+        "currentlyEnrolled": 100,
+        "waitlistCapacity": 0,
+        "waitlistCurrentSize": 0,
+        "openSeats": 0,
+        "openWaitlistSpots": 0
+       },
+       "classMeetings": [
+        {
+         "meetingType": "Class",
+         "meetingTimeStart": 39600000,
+         "meetingTimeEnd": 42600000,
+         "meetingDaysList": [
+          "MONDAY",
+          "WEDNESDAY",
+          "FRIDAY"
+         ]
+        }
+       ]
+      }
+     ],
+     "enrollmentPackageUniqueId": {
+      "termCode": "1274",
+      "subjectCode": "266",
+      "catalogNumber": "400",
+      "sessionCode": "A1",
+      "packageId": "001"
+     }
+    },
+    {
+     "id": "40136",
+     "termCode": "1274",
+     "subjectCode": "266",
+     "courseId": "024703",
+     "catalogNumber": "400",
+     "enrollmentClassNumber": 40136,
+     "packageEnrollmentStatus": {
+      "availableSeats": 0,
+      "waitlistTotal": 0,
+      "status": "CLOSED"
+     },
+     "sections": [
+      {
+       "classUniqueId": {
+        "termCode": "1274",
+        "classNumber": 40136
+       },
+       "type": "LEC",
+       "sectionNumber": "002",
+       "enrollmentStatus": {
+        "capacity": 100,
+        "currentlyEnrolled": 100,
+        "waitlistCapacity": 0,
+        "waitlistCurrentSize": 0,
+        "openSeats": 0,
+        "openWaitlistSpots": 0
+       },
+       "classMeetings": [
+        {
+         "meetingType": "Class",
+         "meetingTimeStart": 46800000,
+         "meetingTimeEnd": 51300000,
+         "meetingDaysList": [
+          "TUESDAY",
+          "THURSDAY"
+         ]
+        }
+       ]
+      }
+     ],
+     "enrollmentPackageUniqueId": {
+      "termCode": "1274",
+      "subjectCode": "266",
+      "catalogNumber": "400",
+      "sessionCode": "A1",
+      "packageId": "002"
+     }
+    }
+   ]
+  },
+  {
+   "termCode": "1274",
+   "courseId": "011637",
+   "subject": {
+    "subjectCode": "600",
+    "shortDescription": "MATH"
+   },
+   "catalogNumber": "222",
+   "title": "Calculus and Analytic Geometry 2",
+   "courseDesignation": "MATH 222",
+   "aliases": [
+    "MATH 222"
+   ],
+   "packages": [
+    {
+     "id": "40154",
+     "termCode": "1274",
+     "subjectCode": "600",
+     "courseId": "011637",
+     "catalogNumber": "222",
+     "enrollmentClassNumber": 40154,
+     "packageEnrollmentStatus": {
+      "availableSeats": 2,
+      "waitlistTotal": 0,
+      "status": "OPEN"
+     },
+     "sections": [
+      {
+       "classUniqueId": {
+        "termCode": "1274",
+        "classNumber": 40153
+       },
+       "type": "LEC",
+       "sectionNumber": "001",
+       "enrollmentStatus": {
+        "capacity": 100,
+        "currentlyEnrolled": 98,
+        "waitlistCapacity": 0,
+        "waitlistCurrentSize": 0,
+        "openSeats": 2,
+        "openWaitlistSpots": 0
+       },
+       "classMeetings": [
+        {
+         "meetingType": "Class",
+         "meetingTimeStart": 27900000,
+         "meetingTimeEnd": 30900000,
+         "meetingDaysList": [
+          "MONDAY",
+          "WEDNESDAY",
+          "FRIDAY"
+         ]
+        }
+       ]
+      },
+      {
+       "classUniqueId": {
+        "termCode": "1274",
+        "classNumber": 40154
+       },
+       "type": "DIS",
+       "sectionNumber": "301",
+       "enrollmentStatus": {
+        "capacity": 25,
+        "currentlyEnrolled": 23,
+        "waitlistCapacity": 0,
+        "waitlistCurrentSize": 0,
+        "openSeats": 2,
+        "openWaitlistSpots": 0
+       },
+       "classMeetings": [
+        {
+         "meetingType": "Class",
+         "meetingTimeStart": 55800000,
+         "meetingTimeEnd": 58800000,
+         "meetingDaysList": [
+          "THURSDAY"
+         ]
+        }
+       ]
+      }
+     ],
+     "enrollmentPackageUniqueId": {
+      "termCode": "1274",
+      "subjectCode": "600",
+      "catalogNumber": "222",
+      "sessionCode": "A1",
+      "packageId": "001-301"
+     }
+    },
+    {
+     "id": "40172",
+     "termCode": "1274",
+     "subjectCode": "600",
+     "courseId": "011637",
+     "catalogNumber": "222",
+     "enrollmentClassNumber": 40172,
+     "packageEnrollmentStatus": {
+      "availableSeats": 15,
+      "waitlistTotal": 0,
+      "status": "OPEN"
+     },
+     "sections": [
+      {
+       "classUniqueId": {
+        "termCode": "1274",
+        "classNumber": 40171
+       },
+       "type": "LEC",
+       "sectionNumber": "002",
+       "enrollmentStatus": {
+        "capacity": 100,
+        "currentlyEnrolled": 85,
+        "waitlistCapacity": 0,
+        "waitlistCurrentSize": 0,
+        "openSeats": 15,
+        "openWaitlistSpots": 0
+       },
+       "classMeetings": [
+        {
+         "meetingType": "Class",
+         "meetingTimeStart": 43500000,
+         "meetingTimeEnd": 46500000,
+         "meetingDaysList": [
+          "MONDAY",
+          "WEDNESDAY",
+          "FRIDAY"
+         ]
+        }
+       ]
+      },
+      {
+       "classUniqueId": {
+        "termCode": "1274",
+        "classNumber": 40172
+       },
+       "type": "DIS",
+       "sectionNumber": "321",
+       "enrollmentStatus": {
+        "capacity": 25,
+        "currentlyEnrolled": 10,
+        "waitlistCapacity": 0,
+        "waitlistCurrentSize": 0,
+        "openSeats": 15,
+        "openWaitlistSpots": 0
+       },
+       "classMeetings": [
+        {
+         "meetingType": "Class",
+         "meetingTimeStart": 55800000,
+         "meetingTimeEnd": 58800000,
+         "meetingDaysList": [
+          "THURSDAY"
+         ]
+        }
+       ]
+      }
+     ],
+     "enrollmentPackageUniqueId": {
+      "termCode": "1274",
+      "subjectCode": "600",
+      "catalogNumber": "222",
+      "sessionCode": "A1",
+      "packageId": "002-321"
+     }
+    },
+    {
+     "id": "40190",
+     "termCode": "1274",
+     "subjectCode": "600",
+     "courseId": "011637",
+     "catalogNumber": "222",
+     "enrollmentClassNumber": 40190,
+     "packageEnrollmentStatus": {
+      "availableSeats": 9,
+      "waitlistTotal": 0,
+      "status": "OPEN"
+     },
+     "sections": [
+      {
+       "classUniqueId": {
+        "termCode": "1274",
+        "classNumber": 40189
+       },
+       "type": "LEC",
+       "sectionNumber": "003",
+       "enrollmentStatus": {
+        "capacity": 100,
+        "currentlyEnrolled": 91,
+        "waitlistCapacity": 0,
+        "waitlistCurrentSize": 0,
+        "openSeats": 9,
+        "openWaitlistSpots": 0
+       },
+       "classMeetings": [
+        {
+         "meetingType": "Class",
+         "meetingTimeStart": 63000000,
+         "meetingTimeEnd": 67500000,
+         "meetingDaysList": [
+          "TUESDAY",
+          "THURSDAY"
+         ]
+        }
+       ]
+      },
+      {
+       "classUniqueId": {
+        "termCode": "1274",
+        "classNumber": 40190
+       },
+       "type": "DIS",
+       "sectionNumber": "341",
+       "enrollmentStatus": {
+        "capacity": 25,
+        "currentlyEnrolled": 16,
+        "waitlistCapacity": 0,
+        "waitlistCurrentSize": 0,
+        "openSeats": 9,
+        "openWaitlistSpots": 0
+       },
+       "classMeetings": [
+        {
+         "meetingType": "Class",
+         "meetingTimeStart": 55800000,
+         "meetingTimeEnd": 58800000,
+         "meetingDaysList": [
+          "THURSDAY"
+         ]
+        }
+       ]
+      }
+     ],
+     "enrollmentPackageUniqueId": {
+      "termCode": "1274",
+      "subjectCode": "600",
+      "catalogNumber": "222",
+      "sessionCode": "A1",
+      "packageId": "003-341"
+     }
+    }
+   ]
+  },
+  {
+   "termCode": "1274",
+   "courseId": "012345",
+   "subject": {
+    "subjectCode": "832",
+    "shortDescription": "PSYCH"
+   },
+   "catalogNumber": "202",
+   "title": "Introduction to Psychology",
+   "courseDesignation": "PSYCH 202",
+   "aliases": [
+    "PSYCH 202",
+    "intro psych",
+    "introduction to psychology"
+   ],
+   "packages": [
+    {
+     "id": "40207",
+     "termCode": "1274",
+     "subjectCode": "832",
+     "courseId": "012345",
+     "catalogNumber": "202",
+     "enrollmentClassNumber": 40207,
+     "packageEnrollmentStatus": {
+      "availableSeats": 40,
+      "waitlistTotal": 0,
+      "status": "OPEN"
+     },
+     "sections": [
+      {
+       "classUniqueId": {
+        "termCode": "1274",
+        "classNumber": 40207
+       },
+       "type": "LEC",
+       "sectionNumber": "001",
+       "enrollmentStatus": {
+        "capacity": 100,
+        "currentlyEnrolled": 60,
+        "waitlistCapacity": 0,
+        "waitlistCurrentSize": 0,
+        "openSeats": 40,
+        "openWaitlistSpots": 0
+       },
+       "classMeetings": [
+        {
+         "meetingType": "Class",
+         "meetingTimeStart": 36000000,
+         "meetingTimeEnd": 39000000,
+         "meetingDaysList": [
+          "MONDAY",
+          "WEDNESDAY",
+          "FRIDAY"
+         ]
+        }
+       ]
+      }
+     ],
+     "enrollmentPackageUniqueId": {
+      "termCode": "1274",
+      "subjectCode": "832",
+      "catalogNumber": "202",
+      "sessionCode": "A1",
+      "packageId": "001"
+     }
+    },
+    {
+     "id": "40224",
+     "termCode": "1274",
+     "subjectCode": "832",
+     "courseId": "012345",
+     "catalogNumber": "202",
+     "enrollmentClassNumber": 40224,
+     "packageEnrollmentStatus": {
+      "availableSeats": 0,
+      "waitlistTotal": 0,
+      "status": "CLOSED"
+     },
+     "sections": [
+      {
+       "classUniqueId": {
+        "termCode": "1274",
+        "classNumber": 40224
+       },
+       "type": "LEC",
+       "sectionNumber": "002",
+       "enrollmentStatus": {
+        "capacity": 100,
+        "currentlyEnrolled": 100,
+        "waitlistCapacity": 0,
+        "waitlistCurrentSize": 0,
+        "openSeats": 0,
+        "openWaitlistSpots": 0
+       },
+       "classMeetings": [
+        {
+         "meetingType": "Class",
+         "meetingTimeStart": 64800000,
+         "meetingTimeEnd": 69300000,
+         "meetingDaysList": [
+          "TUESDAY",
+          "THURSDAY"
+         ]
+        }
+       ]
+      }
+     ],
+     "enrollmentPackageUniqueId": {
+      "termCode": "1274",
+      "subjectCode": "832",
+      "catalogNumber": "202",
+      "sessionCode": "A1",
+      "packageId": "002"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -59,6 +59,11 @@ class ReasonCode(StrEnum):
     WATCH_ENDED = "watch_ended"
     USER_CANCELLED = "user_cancelled"
     INTERNAL_ERROR = "internal_error"
+    # Added in migration 0002.
+    NO_RESULTS = "no_results"
+    COMMIT_AUTHORIZED = "commit_authorized"
+    VERIFICATION_FAILED = "verification_failed"
+    SEAT_OPENED = "seat_opened"
 
 
 S = TaskStatus
@@ -124,12 +129,18 @@ TRANSITIONS: tuple[Edge, ...] = _EXPLICIT_EDGES + _exit_edges()
 _EDGE_INDEX = _build_index(TRANSITIONS)
 
 
-def check_transition(kind: Kind, from_status: TaskStatus, to_status: TaskStatus) -> None:
-    """Raise unless a task of `kind` may move from `from_status` to `to_status`."""
+def check_transition(
+    kind: Kind, from_status: TaskStatus, to_status: TaskStatus, *, authorized: bool = False
+) -> None:
+    """Raise unless a task of `kind` may move from `from_status` to `to_status`.
+
+    `authorized=True` is passed only by app.services.confirm after it has consumed a valid
+    confirm token in the same transaction; every other caller gets GuardedTransition.
+    """
     edge = _EDGE_INDEX.get((from_status, to_status))
     if edge is None:
         raise IllegalTransition(f"no transition {from_status} -> {to_status}")
     if edge.kinds is not None and kind not in edge.kinds:
         raise IllegalTransition(f"transition {from_status} -> {to_status} not allowed for {kind}")
-    if edge.guarded:
+    if edge.guarded and not authorized:
         raise GuardedTransition(f"transition {from_status} -> {to_status} is guarded")

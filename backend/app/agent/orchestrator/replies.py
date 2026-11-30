@@ -99,19 +99,23 @@ _CBTF_NEXT: dict[str, str] = {
     "watch": "I'll let you know when a session opens up.",
     "book": "I'll find open sessions, and nothing gets booked until you confirm.",
 }
+# This build doesn't automate MyUHS or read ticket listings (see services/context.py HANDOFFS),
+# so these promise only what happens next: the right official next step.
 _UHS_NEXT: dict[str, str] = {
-    "search": "I'll check MyUHS for openings.",
-    "watch": "I'll let you know when an opening shows up.",
-    "book": "I'll check MyUHS for openings, and nothing gets booked until you confirm.",
+    "search": "I'll point you to the right way to find an opening.",
+    "watch": "I'll point you to the right way to find an opening.",
+    "book": "I'll point you to the right way to book it; nothing is booked without you.",
 }
 _TICKETS_NEXT: dict[str, str] = {
-    "search": "I'll look for listings and send you links. I never buy tickets.",
-    "watch": "I'll watch for listings and send you links. I never buy tickets.",
+    "search": "I'll point you to the official ticket options. I never buy tickets.",
+    "watch": "I'll point you to the official ticket options. I never buy tickets.",
 }
 
 
 def _courses(p: CoursesParams) -> str:
     what = p.course or p.keywords or "a course"
+    if p.open_only:
+        what = f"open sections of {what}"
     if p.section:
         what += f" {p.section}"
     parts = [what]

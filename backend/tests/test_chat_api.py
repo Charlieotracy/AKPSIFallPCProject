@@ -46,9 +46,14 @@ async def _events(sessionmaker, task_id):
         return [(e.from_status, e.to_status, e.reason_code) for e in rows.scalars()]
 
 
-async def test_without_an_anthropic_key_chat_is_503(client):
+async def test_without_any_keys_chat_runs_offline(client):
+    # No ANTHROPIC_API_KEY and no Jev credentials: offline rules route and extract.
     response = await client.post("/chat", json={"message": "Book my CS 354 midterm"})
-    assert response.status_code == 503
+    assert response.status_code == 200
+    body = response.json()
+    assert body["outcome"] == "task"
+    assert body["task"]["module"] == "cbtf"
+    assert body["task"]["params"]["course"] == "CS 354"
 
 
 async def test_new_message_creates_a_ready_task(chat_client, sessionmaker):

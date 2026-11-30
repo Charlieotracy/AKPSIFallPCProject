@@ -1,0 +1,119 @@
+<!doctype html>
+<!--
+  SYNTHETIC SAVED FIXTURE PAGE. Not a recording of any UW or PrairieTest page.
+  UW's CBTF scheduling system is unconfirmed (team plan, "Risks"), so this page models a
+  generic exam-reservation list for offline demos and adapter tests. The student identity in
+  the header is fictional and exists to exercise snapshot redaction.
+  Served only by a local/test backend at /fixtures/prairietest/exam-slots.html.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="jev-fixture" content="prairietest-exam-slots-v1">
+  <title>Exam reservations (fixture)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; color: #1f2937; background: #f9fafb; }
+    header { background: #1e3a8a; color: white; padding: 12px 20px; display: flex; justify-content: space-between; }
+    main { max-width: 860px; margin: 24px auto; padding: 0 16px; }
+    .banner { background: #fef3c7; border: 1px solid #f59e0b; padding: 8px 12px; border-radius: 6px; font-size: 14px; }
+    table { width: 100%; border-collapse: collapse; background: white; margin: 12px 0 28px; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid #e5e7eb; font-size: 14px; }
+    button { background: #1d4ed8; color: white; border: 0; border-radius: 4px; padding: 6px 14px; cursor: pointer; }
+    button:disabled { background: #9ca3af; cursor: not-allowed; }
+    #reservation-confirmed { background: white; border: 2px solid #16a34a; border-radius: 8px; padding: 16px 20px; }
+    dt { font-weight: 600; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Exam Scheduling (saved fixture)</strong>
+    <span id="account">Signed in as Bucky Badger (bbadger@wisc.edu) · ID 9081234567</span>
+  </header>
+  <main>
+    <p class="banner">Saved local fixture for the Jev UW demo. Reservations here are not real.</p>
+
+    <section id="slot-list">
+      <section class="exam" data-course="CS 354" data-exam="Midterm 1">
+        <h2>CS 354: Midterm 1</h2>
+        <table>
+          <thead><tr><th>Session</th><th>Location</th><th>Availability</th><th></th></tr></thead>
+          <tbody>
+            <tr class="slot" data-slot-id="cs354-m1-20261202-1000" data-start="2026-12-02T10:00:00-06:00" data-end="2026-12-02T11:50:00-06:00" data-location="CBTF Room 1240 CS" data-seats="8">
+              <td class="when">Wed, Dec 2, 10:00 AM – 11:50 AM</td><td>CBTF Room 1240 CS</td><td>8 seats left</td>
+              <td><form class="reserve"><button type="submit">Reserve</button></form></td>
+            </tr>
+            <tr class="slot" data-slot-id="cs354-m1-20261203-1100" data-start="2026-12-03T11:00:00-06:00" data-end="2026-12-03T12:50:00-06:00" data-location="CBTF Room 1240 CS" data-seats="3">
+              <td class="when">Thu, Dec 3, 11:00 AM – 12:50 PM</td><td>CBTF Room 1240 CS</td><td>3 seats left</td>
+              <td><form class="reserve"><button type="submit">Reserve</button></form></td>
+            </tr>
+            <tr class="slot" data-slot-id="cs354-m1-20261203-1430" data-start="2026-12-03T14:30:00-06:00" data-end="2026-12-03T16:20:00-06:00" data-location="CBTF Room 1240 CS" data-seats="12">
+              <td class="when">Thu, Dec 3, 2:30 PM – 4:20 PM</td><td>CBTF Room 1240 CS</td><td>12 seats left</td>
+              <td><form class="reserve"><button type="submit">Reserve</button></form></td>
+            </tr>
+            <tr class="slot" data-slot-id="cs354-m1-20261203-1700" data-start="2026-12-03T17:00:00-06:00" data-end="2026-12-03T18:50:00-06:00" data-location="CBTF Room 2120 Engineering Hall" data-seats="5">
+              <td class="when">Thu, Dec 3, 5:00 PM – 6:50 PM</td><td>CBTF Room 2120 Engineering Hall</td><td>5 seats left</td>
+              <td><form class="reserve"><button type="submit">Reserve</button></form></td>
+            </tr>
+            <tr class="slot" data-slot-id="cs354-m1-20261203-1900" data-start="2026-12-03T19:00:00-06:00" data-end="2026-12-03T20:50:00-06:00" data-location="CBTF Room 1240 CS" data-seats="0">
+              <td class="when">Thu, Dec 3, 7:00 PM – 8:50 PM</td><td>CBTF Room 1240 CS</td><td>Full</td>
+              <td><form class="reserve"><button type="submit" disabled>Full</button></form></td>
+            </tr>
+            <tr class="slot" data-slot-id="cs354-m1-20261204-1300" data-start="2026-12-04T13:00:00-06:00" data-end="2026-12-04T14:50:00-06:00" data-location="CBTF Room 1240 CS" data-seats="20">
+              <td class="when">Fri, Dec 4, 1:00 PM – 2:50 PM</td><td>CBTF Room 1240 CS</td><td>20 seats left</td>
+              <td><form class="reserve"><button type="submit">Reserve</button></form></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="exam" data-course="CS 400" data-exam="Exam 2">
+        <h2>CS 400: Exam 2</h2>
+        <table>
+          <thead><tr><th>Session</th><th>Location</th><th>Availability</th><th></th></tr></thead>
+          <tbody>
+            <tr class="slot" data-slot-id="cs400-e2-20261203-1500" data-start="2026-12-03T15:00:00-06:00" data-end="2026-12-03T16:50:00-06:00" data-location="CBTF Room 1240 CS" data-seats="6">
+              <td class="when">Thu, Dec 3, 3:00 PM – 4:50 PM</td><td>CBTF Room 1240 CS</td><td>6 seats left</td>
+              <td><form class="reserve"><button type="submit">Reserve</button></form></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </section>
+
+    <section id="reservation-confirmed" hidden>
+      <h1>Reservation confirmed</h1>
+      <dl>
+        <dt>Exam</dt><dd id="conf-exam"></dd>
+        <dt>Session</dt><dd id="conf-when" data-start="" data-end=""></dd>
+        <dt>Location</dt><dd id="conf-location"></dd>
+        <dt>Confirmation number</dt><dd id="conf-code"></dd>
+      </dl>
+      <p>This is a saved fixture. No real reservation was made.</p>
+    </section>
+  </main>
+  <script>
+    // Fixture behaviour only: turn a Reserve click into a confirmation view, like a result page.
+    document.querySelectorAll("form.reserve").forEach(function (form) {
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        var row = form.closest("tr.slot");
+        var exam = form.closest("section.exam");
+        if (!row || Number(row.dataset.seats) === 0) return;
+        var digits = row.dataset.slotId.replace(/[^0-9]/g, "");
+        document.getElementById("conf-exam").textContent =
+          exam.dataset.course + " " + exam.dataset.exam;
+        var when = document.getElementById("conf-when");
+        when.textContent = row.querySelector(".when").textContent;
+        when.dataset.start = row.dataset.start;
+        when.dataset.end = row.dataset.end;
+        document.getElementById("conf-location").textContent = row.dataset.location;
+        document.getElementById("conf-code").textContent = "PTF-" + digits.slice(-8);
+        document.getElementById("slot-list").hidden = true;
+        document.getElementById("reservation-confirmed").hidden = false;
+        document.title = "Reservation confirmed (fixture)";
+      });
+    });
+  </script>
+</body>
+</html>

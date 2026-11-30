@@ -99,7 +99,7 @@ def test_tickets_summary_says_we_never_buy():
     params = TicketsParams(sport="mens_basketball", opponent="Michigan", quantity=2, max_price=39.5)
     assert confirmation("tickets", "watch", params) == (
         "Got it: 2 men's basketball tickets vs Michigan, up to $39.50 each. "
-        "I'll watch for listings and send you links. I never buy tickets."
+        "I'll point you to the official ticket options. I never buy tickets."
     )
 
 
@@ -113,8 +113,8 @@ def test_single_ticket_on_a_date():
 def test_uhs_other_points_to_the_phone_line():
     reply = confirmation("uhs", "book", UhsParams(category="other"))
     assert reply == (
-        "Got it: a UHS appointment. I'll check MyUHS for openings, and nothing gets booked "
-        "until you confirm. Some appointment types can only be booked by phone at 608-265-5600."
+        "Got it: a UHS appointment. I'll point you to the right way to book it; nothing is "
+        "booked without you. Some appointment types can only be booked by phone at 608-265-5600."
     )
 
 
