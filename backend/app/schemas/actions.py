@@ -242,6 +242,8 @@ class PreferencesIO(_In):
     preferred_time: Literal["any", "morning", "afternoon", "evening"] = "any"
     notification_channel: Literal["browser", "email", "both"] = "browser"
     avoid_fridays: bool = False
+    # Default semester for course searches: "1272" Fall 2026, "1274" Spring 2027, null unset.
+    course_term: Literal["1272", "1274"] | None = None
 
 
 class StatusOut(BaseModel):

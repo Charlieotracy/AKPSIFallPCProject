@@ -128,6 +128,7 @@ export interface BackendPreferences {
   preferred_time: "any" | "morning" | "afternoon" | "evening";
   notification_channel: "browser" | "email" | "both";
   avoid_fridays: boolean;
+  course_term: "1272" | "1274" | null; // default semester for course searches
 }
 
 // Provisional frontend event contract (demo mode).

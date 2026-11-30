@@ -30,6 +30,7 @@ from app.agent.orchestrator.schemas import (
     UhsParams,
 )
 from app.courses.source import normalize_section
+from app.courses.terms import parse_term
 
 OFFLINE_MODEL = "offline-rules-v1"
 
@@ -264,7 +265,7 @@ def _courses(text: str) -> CoursesParams:
         words = [w for w in words if not w.isdigit()]
         if 1 <= len(words) <= 4:
             keywords = " ".join(words)
-    term = re.search(r"\b(spring|fall|summer)\s+(20\d\d)\b", text, re.IGNORECASE)
+    term = parse_term(text)
     section = re.search(
         r"\b(lecture|lec|discussion|disc|dis|laboratory|lab|seminar|sem)\.?\s*#?\s*(\d{1,3})\b",
         text,
@@ -274,7 +275,7 @@ def _courses(text: str) -> CoursesParams:
     return CoursesParams(
         course=course,
         keywords=keywords,
-        term=f"{term.group(1).capitalize()} {term.group(2)}" if term else None,
+        term=term[1] if term else None,
         section=normalize_section(f"{section.group(1)} {section.group(2)}") if section else None,
         open_only=_kind(text, "courses") != "watch"
         and bool(re.search(r"\b(open|available)\b|\bwith (open )?seats\b", text, re.IGNORECASE)),

@@ -390,6 +390,21 @@
    "ChatRequest": {
     "additionalProperties": false,
     "properties": {
+     "course_term": {
+      "anyOf": [
+       {
+        "enum": [
+         "1272",
+         "1274"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Course Term"
+     },
      "expected_version": {
       "anyOf": [
        {
@@ -1021,6 +1036,21 @@
       "default": false,
       "title": "Avoid Fridays",
       "type": "boolean"
+     },
+     "course_term": {
+      "anyOf": [
+       {
+        "enum": [
+         "1272",
+         "1274"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Course Term"
      },
      "notification_channel": {
       "default": "browser",

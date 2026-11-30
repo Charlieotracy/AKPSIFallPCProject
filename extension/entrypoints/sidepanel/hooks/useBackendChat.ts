@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Module, Task } from "../../../shared/types";
+import type { CourseTerm } from "../../../lib/terms";
 import { sendChat, getTask, ApiError } from "../apiClient";
 import type { ChatRequest } from "../apiClient";
 
@@ -8,8 +9,8 @@ export function useBackendChat() {
   const [choices, setChoices] = useState<Module[]>([]);
   const [pendingMessage, setPendingMessage] = useState("");
 
-  async function submit(message: string, module?: Module) {
-    const body: ChatRequest = { message };
+  async function submit(message: string, module?: Module, courseTerm?: CourseTerm) {
+    const body: ChatRequest = { message, ...(courseTerm ? { course_term: courseTerm } : {}) };
 
     if (task?.status === "needs_info") {
       body.task_id = task.id;
@@ -44,12 +45,12 @@ export function useBackendChat() {
     }
   }
 
-  async function chooseModule(module: Module) {
+  async function chooseModule(module: Module, courseTerm?: CourseTerm) {
     if (!pendingMessage) {
       throw new Error("No pending request.");
     }
 
-    return submit(pendingMessage, module);
+    return submit(pendingMessage, module, courseTerm);
   }
 
   function reset() {

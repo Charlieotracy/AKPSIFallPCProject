@@ -23,10 +23,12 @@ import {
   confirmCandidate,
   createWatch,
   downloadReservationIcs,
+  getPreferences,
   getStatus,
   postAdapterResult,
   postBookingResult,
   postCourseResult,
+  putPreferences,
   resumeTask,
   runTask,
   selectCandidate as apiSelect,
@@ -36,9 +38,26 @@ import type { AdapterResponse, BookResponse, SearchResponse } from "../../lib/me
 import { searchCourse, type CourseSearchRequest } from "../../lib/adapters/enrollLive";
 import { ENROLL_ORIGIN } from "../../lib/adapters/enrollProbe";
 import { ensureHostPermission } from "../../lib/config";
+import {
+  COURSE_TERMS,
+  defaultCourseTerm,
+  isCourseTerm,
+  termName,
+  type CourseTerm,
+} from "../../lib/terms";
 
 type Mode = "demo" | "live";
 const MODE_KEY = "jev-mode";
+const TERM_KEY = "jev-course-term";
+
+function loadLocalTerm(): CourseTerm | null {
+  try {
+    const saved = localStorage.getItem(TERM_KEY);
+    return isCourseTerm(saved) ? saved : null;
+  } catch {
+    return null;
+  }
+}
 const SHOWN_RESULTS = 3;
 
 const quickActions = [
@@ -126,6 +145,31 @@ export default function App() {
       clearInterval(timer);
     };
   }, [mode]);
+
+  // Course-search semester: the user's choice (backend preference, then this panel's copy),
+  // else the term the backend's course data covers. Sent explicitly with every chat request.
+  const [courseTerm, setCourseTerm] = useState<CourseTerm | null>(loadLocalTerm);
+  const termSynced = useRef(false);
+
+  useEffect(() => {
+    if (mode !== "live" || !backendStatus || termSynced.current) return;
+    termSynced.current = true;
+    getPreferences()
+      .then((prefs) => setCourseTerm(defaultCourseTerm(prefs.course_term ?? loadLocalTerm(), backendStatus.course_source)))
+      .catch(() => setCourseTerm((t) => t ?? defaultCourseTerm(null, backendStatus.course_source)));
+  }, [mode, backendStatus]);
+
+  function chooseCourseTerm(next: CourseTerm) {
+    setCourseTerm(next);
+    try {
+      localStorage.setItem(TERM_KEY, next);
+    } catch {
+      /* the backend preference below is the durable copy */
+    }
+    putPreferences({ course_term: next }).catch(() =>
+      setError("Couldn't save the semester on the backend; it still applies in this panel."),
+    );
+  }
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
@@ -278,7 +322,7 @@ export default function App() {
         await mockSearch(text, handleEvent);
         return;
       }
-      const response = await backend.submit(text);
+      const response = await backend.submit(text, undefined, courseTerm ?? undefined);
       addMessage("assistant", response.reply);
       setStatus(response.task?.status ?? null);
       if (response.task?.status === "ready") {
@@ -290,7 +334,7 @@ export default function App() {
 
   async function clarifyModule(module: Module) {
     await guarded(async () => {
-      const response = await backend.chooseModule(module);
+      const response = await backend.chooseModule(module, courseTerm ?? undefined);
       addMessage("assistant", response.reply);
       setStatus(response.task?.status ?? null);
       if (response.task?.status === "ready") await applyAction(await runTask(response.task));
@@ -583,6 +627,11 @@ export default function App() {
                     <p data-testid="task-status" className="mt-1 text-xs text-zinc-500">
                       Status: {task.status.replaceAll("_", " ")}
                     </p>
+                    {task.module === "courses" && typeof task.params.term === "string" && (
+                      <p data-testid="task-term" className="mt-1 text-xs text-zinc-500">
+                        Semester: {task.params.term}
+                      </p>
+                    )}
                     {task.status === "awaiting_login" && (
                       <div className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
                         Sign in on the exam-scheduling tab with your NetID and Duo. Never enter your
@@ -692,6 +741,32 @@ export default function App() {
           </main>
 
           <footer className="border-t border-zinc-200 bg-white p-3">
+            {mode === "live" && courseTerm && (
+              <div className="mb-2 flex items-center justify-between gap-2 text-xs text-zinc-600">
+                <label htmlFor="course-term" className="font-medium">
+                  Course semester
+                  {backendStatus?.course_source === "fixture" && (
+                    <span className="ml-1 font-normal text-zinc-400">(offline catalog: Spring 2027 only)</span>
+                  )}
+                </label>
+                <select
+                  id="course-term"
+                  value={courseTerm}
+                  disabled={busy}
+                  onChange={(event) => {
+                    if (isCourseTerm(event.target.value)) chooseCourseTerm(event.target.value);
+                  }}
+                  title={`Course searches use ${termName(courseTerm)} unless your message names a semester`}
+                  className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs font-medium text-zinc-800"
+                >
+                  {COURSE_TERMS.map((term) => (
+                    <option key={term.code} value={term.code}>
+                      {term.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <form
               onSubmit={(event) => {
                 event.preventDefault();

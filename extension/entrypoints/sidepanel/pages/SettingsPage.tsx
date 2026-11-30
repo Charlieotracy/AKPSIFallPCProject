@@ -70,7 +70,8 @@ export default function SettingsPage({ mode, onConnectionChange }: Props) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences));
       if (mode === "live") {
-        const body: BackendPreferences = {
+        // Partial: the semester is chosen in the chat, so it isn't sent (or reset) here.
+        const body: Partial<BackendPreferences> = {
           preferred_time: preferences.preferredTime,
           notification_channel: preferences.notificationChannel,
           avoid_fridays: avoidFridays,

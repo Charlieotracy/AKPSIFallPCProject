@@ -23,13 +23,16 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agent.orchestrator import ChatTurn, Pending, handle_message
+from app.agent.orchestrator import ChatTurn, Pending, handle_message, replies
 from app.agent.orchestrator.chat import Decider
+from app.agent.orchestrator.schemas import CoursesParams
 from app.api.deps import CurrentUser, get_current_user
+from app.courses.terms import SUPPORTED_TERMS, parse_term
 from app.db.session import get_session
 from app.domain.errors import IllegalTransition, InvalidTaskParams, TaskNotFound, VersionConflict
 from app.domain.tasks import Kind, Module, TaskStatus
 from app.schemas.tasks import TaskOut
+from app.services.preferences import get_preferences
 from app.services.tasks import create_task, load_task, provide_info
 
 router = APIRouter(tags=["chat"])
@@ -47,6 +50,9 @@ class ChatRequest(BaseModel):
     # Set when the message answers a follow-up question on this needs_info task.
     task_id: UUID | None = None
     expected_version: int | None = Field(default=None, ge=1)
+    # The side panel's semester selector. Used for course tasks only, and only when the message
+    # doesn't name a semester itself (the message wins). Unset: the saved preference, if any.
+    course_term: Literal["1272", "1274"] | None = None
 
     @model_validator(mode="after")
     def _follow_up_fields(self) -> ChatRequest:
@@ -103,6 +109,7 @@ async def chat(
         raise _assistant_unavailable() from None
     if turn.outcome != "task":
         return _response(turn, task=None)
+    turn = await _apply_course_term(turn, body.course_term, session, user.id)
     try:
         async with session.begin():
             task = await create_task(
@@ -145,6 +152,7 @@ async def _follow_up(
         raise _assistant_unavailable() from None
     if turn.outcome != "task":
         return _response(turn, task=task)
+    turn = await _apply_course_term(turn, body.course_term, session, user.id)
     try:
         async with session.begin():
             task = await provide_info(
@@ -160,6 +168,37 @@ async def _follow_up(
     except InvalidTaskParams as exc:
         raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, str(exc)) from None
     return _response(turn, task=task)
+
+
+async def _apply_course_term(
+    turn: ChatTurn, requested: str | None, session: AsyncSession, user_id: str
+) -> ChatTurn:
+    """Give a course task its effective semester, stored as `params.term`.
+
+    Precedence: a semester named in the message (as extracted) > the request's `course_term`
+    (the panel's selector) > the user's saved `course_term` preference > none (search time
+    picks a default). A named semester is normalized ("spring 27" -> "Spring 2027") but never
+    swapped for a supported one; unsupported terms are answered honestly at search time.
+    """
+    if turn.module != "courses" or turn.params is None:
+        return turn
+    params = dict(turn.params)
+    named = parse_term(params.get("term"))
+    if named:
+        params["term"] = named[1]
+    elif not params.get("term"):
+        code = requested
+        if code is None:
+            async with session.begin():
+                code = (await get_preferences(session, user_id))["course_term"]
+        if code:
+            params["term"] = SUPPORTED_TERMS[code]
+    if params == turn.params:
+        return turn
+    reply = turn.reply
+    if turn.status == "ready":  # restate the request with its semester
+        reply = replies.confirmation("courses", turn.kind, CoursesParams.model_validate(params))
+    return turn.model_copy(update={"params": params, "reply": reply})
 
 
 def _assistant_unavailable() -> HTTPException:

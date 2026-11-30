@@ -221,12 +221,17 @@ class UserPreferencesRow(Base):
         CheckConstraint(
             "notification_channel IN ('browser', 'email', 'both')", name="notification_channel"
         ),
+        CheckConstraint(
+            "course_term IS NULL OR course_term IN ('1272', '1274')", name="course_term"
+        ),
     )
 
     user_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     preferred_time: Mapped[str] = mapped_column(String(16))
     notification_channel: Mapped[str] = mapped_column(String(16))
     avoid_fridays: Mapped[bool] = mapped_column(Boolean)
+    # Added in 0003: the semester course searches default to (null = not chosen yet).
+    course_term: Mapped[str | None] = mapped_column(String(4), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime)
 
 

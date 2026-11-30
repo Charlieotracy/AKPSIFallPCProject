@@ -38,6 +38,7 @@ from app.courses.ranking import (
     section_label,
 )
 from app.courses.source import CourseInfo, normalize_designation, normalize_section
+from app.courses.terms import SUPPORTED_TERMS, parse_term, unsupported_message
 from app.db.models import CandidateRow, ConfirmTokenRow, ReservationRow, TaskRow, WatchRow
 from app.db.types import utcnow
 from app.domain.errors import (
@@ -449,18 +450,23 @@ async def _start_live_course_search(
     params = task.params
     designation = normalize_designation(params.get("course") or "")
     query = designation or (params.get("keywords") or params.get("course") or "").strip()
+    code, name = _live_term(params)
+    task = await apply_transition(session, task, to_status=S.SEARCHING, reason=R.SEARCH_STARTED)
+    problem = None
     if not query:
-        message = "Tell me which course to look for, like CS 354."
+        problem = "Tell me which course to look for, like CS 354."
+    elif code not in SUPPORTED_TERMS:
+        problem = unsupported_message(name)
+    if problem:
+        # ready -> searching -> done/failed: the state machine has no ready -> done edge.
         task = await apply_transition(
             session,
             task,
             to_status=S.DONE if kind is Kind.SEARCH else S.FAILED,
             reason=R.NO_RESULTS,
-            values={"outcome": {"type": "no_results", "message": message}},
+            values={"outcome": {"type": "no_results", "message": problem}},
         )
-        return ActionResult(task=task, reply=message)
-    code, name = resolve_term(params.get("term"), datetime.now(CENTRAL).date())
-    task = await apply_transition(session, task, to_status=S.SEARCHING, reason=R.SEARCH_STARTED)
+        return ActionResult(task=task, reply=problem)
     return ActionResult(
         task=task,
         reply=f"Looking up {query} for {name} in UW's public course search...",
@@ -501,13 +507,22 @@ async def course_result(
         prefs = await ranking_preferences(session, user_id)
 
     params = task.params
-    _, term_name = resolve_term(params.get("term"), datetime.now(CENTRAL).date())
+    code, term_name = _live_term(params)
     what = params.get("course") or params.get("keywords") or "that"
     rows: list[dict[str, Any]] = []
     summary = ""
     message = f"I couldn't find {what} in UW's course search for {term_name}."
-    if outcome == "found" and course is not None:
-        # Only packages of the course the extension says it found, in the term it searched.
+    if outcome == "found" and course is not None and course["term_code"] != code:
+        # Never label another semester's data as the one the user asked for.
+        got = SUPPORTED_TERMS.get(course["term_code"], f"term {course['term_code']}")
+        message = (
+            f"UW's course search returned {course['designation']} for {got}, not {term_name}, "
+            "so I'm not showing it. Please try again."
+        )
+        log.warning("live course result for the wrong term task=%s", task.id)
+    elif outcome == "found" and course is not None:
+        # Only packages of the course the extension says it found, in the term it searched
+        # (which was just checked to be the task's semester).
         sections = [
             s
             for s in parse_live_packages(
@@ -553,6 +568,11 @@ async def course_result(
             reason=R.RESULTS_READY if kind is Kind.SEARCH else R.CANDIDATES_READY,
         )
         return ActionResult(task=task, reply=summary, candidates=stored)
+
+
+def _live_term(params: dict[str, Any]) -> tuple[str, str]:
+    """(code, name) to search: the semester stored on the task, else today's term."""
+    return parse_term(params.get("term")) or resolve_term(None, datetime.now(CENTRAL).date())
 
 
 # --- CBTF adapter results ----------------------------------------------------------------

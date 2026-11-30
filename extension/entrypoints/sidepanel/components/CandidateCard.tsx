@@ -61,6 +61,11 @@ export default function CandidateCard({
       </div>
 
       <h3 className="text-sm font-semibold text-zinc-900">{candidate.label}</h3>
+      {data.kind === "course_section" && typeof data.term_name === "string" && data.term_name && (
+        <p data-testid="card-term" className="mt-1 text-xs text-zinc-500">
+          {data.term_name} · {data.source === "live" ? "live UW data" : "offline fixture data"}
+        </p>
+      )}
       {typeof data.location === "string" && (
         <p className="mt-1 text-xs text-zinc-500">{data.location}</p>
       )}

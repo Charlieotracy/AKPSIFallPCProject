@@ -83,4 +83,6 @@ async def read_preferences(user: UserDep, session: SessionDep):
 @router.put("/preferences", response_model=PreferencesIO)
 async def write_preferences(body: PreferencesIO, user: UserDep, session: SessionDep):
     async with session.begin():
-        return PreferencesIO(**await put_preferences(session, user.id, body.model_dump()))
+        # Partial update: fields the client didn't send keep their saved values.
+        values = body.model_dump(exclude_unset=True)
+        return PreferencesIO(**await put_preferences(session, user.id, values))

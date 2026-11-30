@@ -15,12 +15,14 @@ import type {
 import type { AdapterCandidate, Confirmation, PageState } from "./adapters/prairietestFixture";
 import type { CourseSearchResult } from "./adapters/enrollLive";
 import { getBackendConfig } from "./config";
+import type { CourseTerm } from "./terms";
 
 export interface ChatRequest {
   message: string;
   module?: Module;
   task_id?: string;
   expected_version?: number;
+  course_term?: CourseTerm; // semester selector; a semester named in the message wins
 }
 
 export interface ChatResponse {
@@ -177,5 +179,6 @@ export const listAlerts = (pending = false) =>
 export const ackAlert = (id: string) => post<AlertOut>(`/alerts/${encodeURIComponent(id)}/ack`);
 
 export const getPreferences = () => request<BackendPreferences>("/preferences");
-export const putPreferences = (prefs: BackendPreferences) =>
+// Partial update: fields left out keep their saved values.
+export const putPreferences = (prefs: Partial<BackendPreferences>) =>
   request<BackendPreferences>("/preferences", { method: "PUT", body: JSON.stringify(prefs) });

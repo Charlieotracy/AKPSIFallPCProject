@@ -9,7 +9,12 @@ from app.courses.ranking import Preferences
 from app.db.models import UserPreferencesRow
 from app.db.types import utcnow
 
-DEFAULTS = {"preferred_time": "any", "notification_channel": "browser", "avoid_fridays": False}
+DEFAULTS = {
+    "preferred_time": "any",
+    "notification_channel": "browser",
+    "avoid_fridays": False,
+    "course_term": None,
+}
 
 
 async def get_preferences(session: AsyncSession, user_id: str) -> dict:
@@ -20,6 +25,7 @@ async def get_preferences(session: AsyncSession, user_id: str) -> dict:
         "preferred_time": row.preferred_time,
         "notification_channel": row.notification_channel,
         "avoid_fridays": row.avoid_fridays,
+        "course_term": row.course_term,
     }
 
 
@@ -29,6 +35,7 @@ async def ranking_preferences(session: AsyncSession, user_id: str) -> Preference
 
 
 async def put_preferences(session: AsyncSession, user_id: str, values: dict) -> dict:
+    """Update only the keys in `values` (a partial PUT keeps the others)."""
     result = await session.execute(
         select(UserPreferencesRow).where(UserPreferencesRow.user_id == user_id)
     )

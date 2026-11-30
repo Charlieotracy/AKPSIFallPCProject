@@ -165,7 +165,8 @@ export async function searchCourse(
 
     const subject = (hit.subject ?? {}) as Json;
     const course: LiveCourse = {
-      term_code: String(hit.termCode),
+      // pickHit only returns hits whose termCode equals the requested one.
+      term_code: request.termCode,
       subject_code: String(subject.subjectCode),
       course_id: String(hit.courseId),
       designation: norm(hit.courseDesignation),
@@ -173,15 +174,20 @@ export async function searchCourse(
     };
     const raw = await getJson(
       fetchImpl,
-      `/api/search/v2/enrollmentPackages/${encodeURIComponent(course.term_code)}/` +
+      `/api/search/v2/enrollmentPackages/${encodeURIComponent(request.termCode)}/` +
         `${encodeURIComponent(course.subject_code)}/${encodeURIComponent(course.course_id)}`,
     );
     if (!Array.isArray(raw)) return { outcome: "error", detail: "unexpected packages response" };
-    return {
-      outcome: "found",
-      course,
-      packages: (raw as Json[]).slice(0, MAX_PACKAGES).map(trimPackage),
-    };
+    // Keep only packages in the requested term, so another semester's seats can never be shown
+    // as this one's. The backend re-checks the term and also drops other courses' packages.
+    const packages = (raw as Json[])
+      .filter((p) => String(p.termCode) === request.termCode)
+      .slice(0, MAX_PACKAGES)
+      .map(trimPackage);
+    if (raw.length > 0 && packages.length === 0) {
+      return { outcome: "error", detail: `UW returned no packages for term ${request.termCode}` };
+    }
+    return { outcome: "found", course, packages };
   } catch (error) {
     return { outcome: "error", detail: error instanceof Error ? error.message : "request failed" };
   }

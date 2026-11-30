@@ -72,6 +72,7 @@ EXPECTED = {
         "checks": {
             "ck_user_preferences_preferred_time",
             "ck_user_preferences_notification_channel",
+            "ck_user_preferences_course_term",
         },
         "indexes": set(),
         "fks": set(),
