@@ -57,6 +57,8 @@ export async function mockSearch(
 ): Promise<void> {
   const taskId = crypto.randomUUID();
   const module = detectModule(message);
+  const bookable = module !== "tickets" &&
+    /\b(book|reserve|schedule|enroll|register)\b/i.test(message);
 
   const status = (value: TaskStatus) =>
     emit({
@@ -102,7 +104,7 @@ export async function mockSearch(
       data: {
         module,
         demo: true,
-        bookable: module !== "tickets",
+        bookable,
       },
       fit: [0.98, 0.91, 0.84][index] ?? null,
     })
@@ -119,7 +121,7 @@ export async function mockSearch(
     candidates,
   });
 
-  status(module === "tickets" ? "done" : "candidates");
+  status(bookable ? "candidates" : "done");
 }
 
 export async function mockBook(
@@ -158,4 +160,5 @@ export async function mockBook(
     status: "done",
   });
 }
+
 

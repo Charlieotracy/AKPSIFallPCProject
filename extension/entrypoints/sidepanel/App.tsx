@@ -9,7 +9,12 @@ import type {
 
 import CandidateCard from "./components/CandidateCard";
 import ConfirmDialog from "./components/ConfirmDialog";
+import WatchesPage from "./pages/WatchesPage";
+import SettingsPage from "./pages/SettingsPage";
 import { mockSearch, mockBook } from "./mockBackend";
+import { useBackendChat } from "./hooks/useBackendChat";
+import { checkHealth } from "./apiClient";
+import type { Module } from "../../shared/types";
 
 const quickActions = [
   {
@@ -40,6 +45,27 @@ const quickActions = [
 
 export default function App() {
   const [page, setPage] = useState<Page>("chat");
+  const [mode, setMode] = useState<"demo" | "live">("demo");
+  const [connected, setConnected] = useState(false);
+  const backend = useBackendChat();
+
+  useEffect(() => {
+    if (mode !== "live") {
+      setConnected(false);
+      return;
+    }
+    let active = true;
+    async function check() {
+      const healthy = await checkHealth();
+      if (active) setConnected(healthy);
+    }
+    void check();
+    const timer = setInterval(check, 15000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [mode]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [candidates, setCandidates] = useState<Candidate[]>([]);
@@ -54,6 +80,7 @@ export default function App() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    if (messages.length === 0) return;
     bottomRef.current?.scrollIntoView({
       behavior: "smooth",
     });
@@ -103,7 +130,8 @@ export default function App() {
   async function sendMessage() {
     const text = input.trim();
 
-    if (!text || operationLock.current || selected) return;
+    if (!text || operationLock.current || selected ||
+        (mode === "live" && backend.choices.length > 0)) return;
 
     operationLock.current = true;
     setBusy(true);
@@ -121,10 +149,16 @@ export default function App() {
     );
 
     try {
-      await mockSearch(text, handleEvent);
-    } catch {
+      if (mode === "demo") {
+        await mockSearch(text, handleEvent);
+      } else {
+        const response = await backend.submit(text);
+        addMessage("assistant", response.reply);
+        setStatus(response.task?.status ?? null);
+      }
+    } catch (err) {
       setStatus("failed");
-      setError("The demo search failed. Please try again.");
+      setError(err instanceof Error ? err.message : "Request failed.");
     } finally {
       operationLock.current = false;
       setBusy(false);
@@ -169,9 +203,28 @@ export default function App() {
     }
   }
 
+  async function clarifyModule(module: Module) {
+    if (operationLock.current) return;
+    operationLock.current = true;
+    setBusy(true);
+    setError("");
+
+    try {
+      const response = await backend.chooseModule(module);
+      addMessage("assistant", response.reply);
+      setStatus(response.task?.status ?? null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Request failed.");
+    } finally {
+      operationLock.current = false;
+      setBusy(false);
+    }
+  }
+
   function resetChat() {
     if (operationLock.current || selected) return;
 
+    backend.reset();
     setMessages([]);
     setCandidates([]);
     setInput("");
@@ -309,6 +362,47 @@ export default function App() {
                   </div>
                 )}
 
+                {mode === "live" && backend.choices.length > 0 && (
+                  <section className="space-y-2 rounded-xl border border-zinc-200 bg-white p-3">
+                    <p className="text-sm font-semibold">Choose a scheduling category</p>
+                    {backend.choices.map(module => (
+                      <button
+                        key={module}
+                        disabled={busy}
+                        onClick={() => void clarifyModule(module)}
+                        className="block w-full rounded-lg border border-zinc-200 p-2 text-sm uppercase hover:bg-red-50 disabled:opacity-40"
+                      >
+                        {module}
+                      </button>
+                    ))}
+                  </section>
+                )}
+
+                {mode === "live" && backend.task && (
+                  <section className="rounded-xl border border-zinc-200 bg-white p-3">
+                    <p className="text-xs font-semibold uppercase text-zinc-500">
+                      Current task
+                    </p>
+                    <p className="mt-2 text-sm font-semibold capitalize">
+                      {backend.task.module} - {backend.task.kind}
+                    </p>
+                    <p className="mt-1 text-xs text-zinc-500">
+                      Status: {backend.task.status.replaceAll("_", " ")}
+                    </p>
+                    {backend.task.status === "ready" && (
+                      <p className="mt-2 text-xs text-zinc-600">
+                        Request understood. Further execution depends on the scheduling integration.
+                      </p>
+                    )}
+                    {backend.task.status === "awaiting_login" && (
+                      <div className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+                        Sign in through the official UW service using your NetID and Duo.
+                        Never enter your password into Jev.
+                      </div>
+                    )}
+                  </section>
+                )}
+
                 {candidates.length > 0 && (
                   <section className="space-y-3">
                     <h2 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
@@ -335,7 +429,7 @@ export default function App() {
 
                 {status === "done" && (
                   <div className="rounded-lg bg-green-50 p-3 text-xs font-medium text-green-700">
-                    Demo task completed.
+                    {mode === "demo" ? "Demo task completed." : "Task completed."}
                   </div>
                 )}
               </div>
@@ -356,6 +450,7 @@ export default function App() {
                 ref={inputRef}
                 aria-label="Message Jev"
                 value={input}
+                maxLength={2000}
                 onChange={(event) => setInput(event.target.value)}
                 placeholder="Ask Jev to schedule something..."
                 className="min-w-0 flex-1 bg-transparent px-2 text-sm outline-none"
@@ -365,7 +460,7 @@ export default function App() {
               <button
                 type="submit"
                 aria-label="Send message"
-                disabled={busy || !input.trim()}
+                disabled={busy || !input.trim() || (mode === "live" && backend.choices.length > 0)}
                 className="rounded-lg bg-[#C5050C] px-3 py-2 text-sm font-bold text-white hover:bg-red-800 disabled:opacity-40"
               >
                 Send
@@ -378,12 +473,7 @@ export default function App() {
           </footer>
         </>
       ) : (
-        <main className="flex-1 overflow-y-auto p-4">
-          <h2 className="text-xl font-bold capitalize">{page}</h2>
-          <p className="mt-2 text-sm text-zinc-500">
-            This section is under development.
-          </p>
-        </main>
+        page === "watches" ? <WatchesPage /> : <SettingsPage />
       )}
 
       {selected && (
@@ -396,3 +486,8 @@ export default function App() {
     </div>
   );
 }
+
+
+
+
+

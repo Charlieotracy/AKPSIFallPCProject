@@ -1,15 +1,19 @@
-import { defineConfig } from 'wxt';
-import tailwindcss from '@tailwindcss/vite';
+import { defineConfig } from "wxt";
+import tailwindcss from "@tailwindcss/vite";
 
-// See https://wxt.dev/api/reference/wxt/interfaces/inlineconfig.html
 export default defineConfig({
-  modules: ['@wxt-dev/module-react'],
+  modules: ["@wxt-dev/module-react"],
   manifest: {
-    permissions: ['sidePanel'],
-    action: {},
+    name: "Jev UW",
+    description: "Your UW-Madison scheduling assistant",
+    permissions: ["sidePanel"],
+    host_permissions: ["http://127.0.0.1:8000/*"],
+    action: {
+      default_title: "Open Jev UW",
+    },
   },
   vite: () => ({
     plugins: [tailwindcss()],
   }),
-
 });
+
