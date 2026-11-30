@@ -160,5 +160,3 @@ export async function mockBook(
     status: "done",
   });
 }
-
-

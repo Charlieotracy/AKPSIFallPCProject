@@ -17,9 +17,7 @@ fixture data: no UW site is contacted and nothing real is booked.
 The panel steps below drive the same API as `demo_walkthrough.py`. The CBTF adapter's page
 logic (read slots, refuse to click without backend authorization, read the confirmation,
 redact the student) is also covered by `extension/tests/prairietestFixture.test.ts` against the
-same saved page. In temporary headless Chrome the fixture tab load used to time out; the
-race-free tab loader (`extension/lib/tabs.ts`, `tests/tabs.test.ts`) addresses that, but it has
-not been re-run headless.
+same saved page. The temporary Chrome browser check also verified search, cancellation, and fixture confirmation after the tab-loader fix. Seat-alert display and deduplication were verified in the installed Chrome side panel.
 
 ## Setup (once)
 
