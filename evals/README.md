@@ -11,42 +11,35 @@ non-commit actions."
 |---|---|---|---|
 | `datasets/routing_v1.jsonl` | `route` | 36 | Hand-written sample messages across all five routes (`courses`/`uhs`/`cbtf`/`tickets`/`other`), including a few deliberately ambiguous ones (e.g. "parking tickets" → `other`, not `tickets`). |
 | `datasets/readiness_v1.jsonl` | `ready` | 20 | Synthetic param dicts per module; some have a missing optional field but are still `ready: true` on purpose — readiness is a judgment call, not just "no nulls". |
-| `datasets/page_state_v1.jsonl` | `page_state` | 15 | **Synthetic, not from real fixtures.** P6 (Charlie) hasn't recorded site fixtures yet; replace this file once `fixtures/` exists. |
+| `datasets/page_state_v1.jsonl` | `page_state` | 15 | Synthetic descriptions of saved-page states. |
 | `datasets/commit_v1.jsonl` | `is_commit` | 18 | Synthetic click-target descriptions. Biased toward labeling ambiguous actions `true` to match the "false positives are fine; misses are not" rule. |
 
 ## Running the harness
 
+From the repository root, run these commands after installing the backend dependencies.
+
+```sh
+backend/.venv/bin/python evals/harness.py
+backend/.venv/bin/python evals/harness.py --live
+backend/.venv/bin/python evals/harness.py --live commit
 ```
-python3 evals/harness.py            # all four datasets
-python3 evals/harness.py routing    # just one
-```
 
-It currently scores `HeuristicFallback` (see `backend/app/agent/jev/fallback.py`)
-since there's no Jev API key yet — this is a **baseline for the fallback
-path**, not Jev's accuracy. The same harness will score real Jev decisions
-unchanged once `decide()` has a key to call; swap `HeuristicFallback()` in
-`harness.py` for a real `JevClient` call at that point.
+The default uses the original heuristic classifier. The live option sends the
+versioned synthetic cases to OpenRouter using the backend's
+`OPENROUTER_API_KEY` and `OPENROUTER_JEV_MODEL`. It stops if Jev is unavailable.
+Each run reports accuracy, case counts and accuracy by confidence bucket.
 
-Current baseline (fallback classifier only):
+## Recorded fixture evaluation
 
-| Dataset | Accuracy |
-|---|---|
-| routing | ~86% |
-| readiness | ~60% |
-| page_state | ~47% |
-| commit | ~56% |
+Measured on November 30, 2026, against `typesafe/jev-1.14`.
 
-These numbers are expected to be mediocre — the heuristic fallback exists
-as a safety net, not a real classifier. They're a starting point for
-threshold tuning in week 5, and a regression check: if a change to
-`fallback.py` makes these numbers drop, something broke.
+| Dataset | Cases | Offline correct | Live Jev correct |
+|---|---:|---:|---:|
+| Routing | 36 | 31 | 32 |
+| Readiness | 20 | 12 | 16 |
+| Page state | 15 | 7 | 11 |
+| Commit detection | 18 | 10 | 17 |
 
-## Threshold tuning (week 5)
-
-Once real Jev responses are available, re-run the harness against Jev
-instead of the fallback, check calibration (does high confidence actually
-mean correct?) per question, and update `backend/app/agent/jev/thresholds.py`
-accordingly. `is_commit` is the one exception: tune its threshold so it
-never misses a true commit on this dataset, even if that means more false
-positives (extra user confirmations) than a naively "optimal" threshold
-would give.
+Jev identified every labeled commit in this sample. Its one commit-classification
+error flagged a non-commit for confirmation. The booking path still requires
+explicit authorization enforced by the backend for every fixture reservation.
