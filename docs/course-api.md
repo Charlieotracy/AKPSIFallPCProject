@@ -7,6 +7,27 @@ Anything not seen in real data is marked **UNCONFIRMED**.
 
 Base URL: `https://public.enroll.wisc.edu`. The API is unofficial and undocumented.
 
+## Update 2026-11-30: reachable from the extension
+
+Servers still get 403, but the Chrome extension can read this API from the user's browser
+(checked by hand: packages and search both returned 200). With `COURSE_SOURCE=browser` the
+backend asks the extension to do the lookup (`extension/lib/adapters/enrollLive.ts`) and ranks
+what it posts back (`backend/app/courses/live.py`). Findings since the notes below were written:
+
+- **Search request body** (captured from the site): `{"selectedTerm": "1272", "queryString":
+  "COMP SCI 354", "filters": [{"has_child": {"type": "enrollmentPackage", ...}}], "page": 1,
+  "pageSize": 50, "sortOrder": "SCORE"}`. The inside of `has_child` was **not** captured; the
+  adapter uses a guess and retries with `"filters": []`, which is known to return 200.
+- **Search ranking is fuzzy**: the named course is often not the first hit, so the adapter
+  matches `courseDesignation` exactly.
+- **Meeting times**: milliseconds on 1970-01-01 in America/Chicago (CST, UTC-6), so subtract six
+  hours. `69600000` is 1:20 PM and the exam `74700000`–`81900000` is 2:45–4:45 PM, both
+  standard UW slots. Inferred from the captured data, not confirmed by UW.
+- **Term codes**: `1` + two digits of the academic year's end + `2` fall / `4` spring /
+  `6` summer. Fits 1272 (Fall 2026); 1274 and 1276 are **UNCONFIRMED**.
+- `GET /api/search/v2/aggregate` returns 404; the terms endpoint is still unknown.
+- Live seat **watching** is not built: automated polling still needs DoIT's answer.
+
 ## 1. Course search (reference only)
 
 `POST /api/search/v2`. The request body was not captured. The watcher does not need search.

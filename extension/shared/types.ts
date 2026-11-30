@@ -60,6 +60,16 @@ export interface AdapterRequest {
   path: string;
 }
 
+/** Live courses: look this up on UW's public course search, in this browser. */
+export interface CourseLookupRequest {
+  site: "enroll_live";
+  op: "search";
+  query: string;
+  designation: string | null;
+  term_code: string;
+  term_name: string;
+}
+
 export interface WatchOut {
   id: string;
   task_id: string | null;
@@ -100,7 +110,7 @@ export interface ActionResponse {
   reply: string;
   candidates: Candidate[];
   handoff: Handoff | null;
-  adapter: AdapterRequest | null;
+  adapter: AdapterRequest | CourseLookupRequest | null;
   watch: WatchOut | null;
   reservation: ReservationOut | null;
 }

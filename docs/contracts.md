@@ -16,6 +16,7 @@ All routes except `/health` need identity: `Authorization: Bearer <token>`, or t
 | `GET /tasks`, `GET /tasks/{id}` | the user's tasks (`outcome` holds a handoff or reservation) |
 | `POST /tasks/{id}/run` `{expected_version}` | start a ready task (see table below) |
 | `POST /tasks/{id}/adapter-result` | CBTF: the extension posts `page_state` + slots read from the page |
+| `POST /tasks/{id}/course-result` | live courses (`COURSE_SOURCE=browser`): the extension posts the course and trimmed packages it read from UW's public course search; the backend ranks them |
 | `POST /tasks/{id}/resume` | after the user signs in (`awaiting_login -> searching`) |
 | `POST /tasks/{id}/select` / `unselect` | pick a card (`candidates -> awaiting_confirm`, or a handoff for courses) / go back |
 | `POST /tasks/{id}/confirm` `{candidate_id, expected_version, confirmed: true}` | issue a single-use confirm token |
@@ -37,6 +38,8 @@ status, 422 invalid body, 503 assistant unavailable. Bodies are `{"detail": "...
 | courses search | `searching -> done`, ranked candidates (`data.group`: `result` or `alternative`) |
 | courses book | `searching -> candidates`; select → `handed_off` (enroll yourself) |
 | courses watch | `watching` + a watch (scoped to the named section, or the course) |
+| courses search/book, `COURSE_SOURCE=browser` | `searching` + `adapter: {site: "enroll_live", op: "search", query, designation, term_code, term_name}`; the extension answers with `course-result` |
+| courses watch, `COURSE_SOURCE=browser` | `handed_off` (`live_watch_not_built`) |
 | cbtf search/book | `searching` + `adapter: {site: "prairietest_fixture", op: "search", path}` |
 | cbtf watch, uhs, tickets | `handed_off` with `handoff: {reason, message, url, phone}` |
 

@@ -86,6 +86,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         fixtures_enabled=settings.fixture_routes_enabled,
         confirm_ttl_seconds=settings.confirm_token_ttl_seconds,
         watch_poll_seconds=settings.watch_poll_seconds,
+        live_courses=settings.course_source == "browser",
     )
     install_error_handlers(app)
     app.include_router(health.router)

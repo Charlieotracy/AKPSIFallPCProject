@@ -43,6 +43,20 @@ class AdapterRequest(BaseModel):
     path: str
 
 
+class CourseLookupRequest(BaseModel):
+    """Tell the extension to look up `query` in term `term_code` on UW's public course search,
+    in the user's browser, and post the result to /tasks/{id}/course-result. `designation` is
+    set when the user named a course number ("COMP SCI 354"); the hit must match it exactly.
+    """
+
+    site: Literal["enroll_live"]
+    op: Literal["search"]
+    query: str
+    designation: str | None
+    term_code: str
+    term_name: str
+
+
 class WatchOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -77,7 +91,7 @@ class ActionResponse(BaseModel):
     reply: str
     candidates: list[CandidateOut] = Field(default_factory=list)
     handoff: Handoff | None = None
-    adapter: AdapterRequest | None = None
+    adapter: AdapterRequest | CourseLookupRequest | None = None
     watch: WatchOut | None = None
     reservation: ReservationOut | None = None
 
@@ -101,6 +115,67 @@ class AdapterResultIn(_In):
     expected_version: int = Field(ge=1)
     page_state: Literal["expected_page", "login_required", "error", "unexpected"]
     candidates: list[AdapterCandidateIn] = Field(default_factory=list, max_length=100)
+
+
+# --- live course results (the extension trims UW's packages to exactly these fields) ---------
+
+
+class _Live(BaseModel):
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+
+class LiveMeetingIn(_Live):
+    meeting_type: str | None = Field(None, alias="meetingType", max_length=32)
+    start: int | None = Field(None, alias="meetingTimeStart")
+    end: int | None = Field(None, alias="meetingTimeEnd")
+    days: list[str] = Field(default_factory=list, alias="meetingDaysList", max_length=7)
+
+
+class LiveSectionIn(_Live):
+    type: str = Field(max_length=16)
+    section_number: str = Field(alias="sectionNumber", max_length=16)
+    meetings: list[LiveMeetingIn] = Field(
+        default_factory=list, alias="classMeetings", max_length=20
+    )
+
+
+class LivePackageStatusIn(_Live):
+    status: str | None = Field(None, max_length=32)
+    available_seats: int | None = Field(None, alias="availableSeats")
+    waitlist_total: int | None = Field(None, alias="waitlistTotal")
+
+
+class LivePackageIdIn(_Live):
+    package_id: str | None = Field(None, alias="packageId", max_length=32)
+
+
+class LivePackageIn(_Live):
+    term_code: str = Field(alias="termCode", pattern=r"^\d{4}$")
+    subject_code: str = Field(alias="subjectCode", pattern=r"^\d{1,6}$")
+    course_id: str = Field(alias="courseId", pattern=r"^\d{1,8}$")
+    class_number: int = Field(alias="enrollmentClassNumber", ge=1, le=999999)
+    status: LivePackageStatusIn = Field(
+        default_factory=LivePackageStatusIn, alias="packageEnrollmentStatus"
+    )
+    unique_id: LivePackageIdIn = Field(
+        default_factory=LivePackageIdIn, alias="enrollmentPackageUniqueId"
+    )
+    sections: list[LiveSectionIn] = Field(default_factory=list, max_length=10)
+
+
+class LiveCourseIn(_Live):
+    term_code: str = Field(pattern=r"^\d{4}$")
+    subject_code: str = Field(pattern=r"^\d{1,6}$")
+    course_id: str = Field(pattern=r"^\d{1,8}$")
+    designation: str = Field(min_length=1, max_length=40)
+    title: str = Field("", max_length=200)
+
+
+class CourseResultIn(_In):
+    expected_version: int = Field(ge=1)
+    outcome: Literal["found", "not_found", "error"]
+    course: LiveCourseIn | None = None
+    packages: list[LivePackageIn] = Field(default_factory=list, max_length=500)
 
 
 class SelectIn(_In):

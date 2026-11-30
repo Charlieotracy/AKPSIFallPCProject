@@ -26,6 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agent.jev import get_question, passes_threshold
 from app.agent.orchestrator.schemas import CENTRAL
+from app.courses.live import parse_live_packages, resolve_term
 from app.courses.packages import Section
 from app.courses.ranking import (
     Preferences,
@@ -163,6 +164,8 @@ async def run(
             )
 
         # Courses.
+        if ctx.live_courses:
+            return await _start_live_course_search(session, task, kind)
         prefs = await ranking_preferences(session, user_id)
         courses = _find_courses(ctx, task.params)
         if kind is Kind.WATCH:
@@ -171,7 +174,22 @@ async def run(
 
     # Outside a transaction: read the source, rank, maybe ask Jev.
     try:
-        rows, summary = await _rank_sections(ctx, task.params, courses, prefs)
+        sections = [
+            section
+            for course in courses
+            for section in ctx.course_source.packages(
+                course.term_code, course.subject_code, course.course_id
+            )
+        ]
+        rows, summary = await _rank_sections(
+            ctx,
+            task.params,
+            sections,
+            prefs,
+            term_name=courses[0].term_name if courses else "",
+            where=f"in the {ctx.course_source.term_name} catalog (offline fixture data)",
+            source="fixture",
+        )
     except Exception:
         log.exception("course search failed task=%s", task.id)
         async with session.begin():
@@ -248,18 +266,23 @@ def _tier(section: Section) -> int:
 
 
 async def _rank_sections(
-    ctx: AppContext, params: dict[str, Any], courses: list[CourseInfo], prefs: Preferences
+    ctx: AppContext,
+    params: dict[str, Any],
+    sections: list[Section],
+    prefs: Preferences,
+    *,
+    term_name: str,
+    where: str,
+    source: str,
 ) -> tuple[list[dict[str, Any]], str]:
+    """Rank sections from either source. `where` and `source` say which one, for the user."""
     wanted_section = _wanted_section(params)
     open_only = bool(params.get("open_only"))
     scored: list[tuple[Section, Scored]] = []
-    for course in courses:
-        for section in ctx.course_source.packages(
-            course.term_code, course.subject_code, course.course_id
-        ):
-            if wanted_section and wanted_section not in section.section_names:
-                continue
-            scored.append((section, score_section(section, params, prefs)))
+    for section in sections:
+        if wanted_section and wanted_section not in section.section_names:
+            continue
+        scored.append((section, score_section(section, params, prefs)))
     scored.sort(key=lambda p: (-p[1].fit, -p[0].open_seats, section_label(p[0])))
     await blend_jev_fit(
         ctx.decider,
@@ -275,7 +298,7 @@ async def _rank_sections(
     rows = []
     for s, sc in scored:
         group = "alternative" if open_only and not s.is_open else "result"
-        rows.append(_section_row(s, sc, courses, group=group))
+        rows.append(_section_row(s, sc, term_name=term_name, source=source, group=group))
     if not rows:
         return [], ""
     results = [
@@ -283,7 +306,6 @@ async def _rank_sections(
     ]
     alternatives = len(rows) - len(results)
     names = ", ".join(sorted({s.designation for s, _ in scored}))
-    where = f"in the {ctx.course_source.term_name} catalog (offline fixture data)"
     adjective = "open " if open_only else ""
     if results:
         best = results[0]
@@ -300,17 +322,18 @@ async def _rank_sections(
     else:
         summary = f"No open sections of {names} right now {where}."
     if alternatives:
+        summary += f" {alternatives} full section{'s are' if alternatives != 1 else ' is'} listed "
         summary += (
-            f" {alternatives} full section{'s are' if alternatives != 1 else ' is'} listed "
             "separately; watch one to get an alert when a seat opens."
+            if source == "fixture"
+            else "separately."
         )
     return rows, summary
 
 
 def _section_row(
-    section: Section, scored: Scored, courses: list[CourseInfo], *, group: str = "result"
+    section: Section, scored: Scored, *, term_name: str, source: str, group: str = "result"
 ) -> dict[str, Any]:
-    term_name = courses[0].term_name if courses else ""
     return {
         "external_id": section.watch_key,
         "label": section_label(section),
@@ -319,7 +342,7 @@ def _section_row(
         "fit": scored.fit,
         "data": {
             "kind": "course_section",
-            "source": "fixture",
+            "source": source,  # "fixture" or "live"
             "group": group,  # "result", or "alternative" (not open, for an open-only request)
             "designation": section.designation,
             "title": section.title,
@@ -339,7 +362,8 @@ def _section_row(
             "waitlist_total": section.waitlist_total,
             "reasons": scored.reasons,
             "fit_source": scored.fit_source,
-            "watchable": not section.is_open,
+            # Watches poll the fixture source; live seat watching isn't built yet.
+            "watchable": source == "fixture" and not section.is_open,
             "bookable": False,
         },
     }
@@ -404,6 +428,131 @@ async def _start_watch(
             "so I'll alert you the next time it fills and reopens."
         )
     return ActionResult(task=task, reply=reply, watch=watch)
+
+
+# --- live courses (COURSE_SOURCE=browser) ------------------------------------------------
+
+
+async def _start_live_course_search(
+    session: AsyncSession, task: TaskRow, kind: Kind
+) -> ActionResult:
+    if kind is Kind.WATCH:
+        info = handoff("courses_watch_live")
+        task = await apply_transition(
+            session,
+            task,
+            to_status=S.HANDED_OFF,
+            reason=R.NOT_BOOKABLE_ONLINE,
+            values={"outcome": info},
+        )
+        return ActionResult(task=task, reply=str(info["message"]), handoff=info)
+    params = task.params
+    designation = normalize_designation(params.get("course") or "")
+    query = designation or (params.get("keywords") or params.get("course") or "").strip()
+    if not query:
+        message = "Tell me which course to look for, like CS 354."
+        task = await apply_transition(
+            session,
+            task,
+            to_status=S.DONE if kind is Kind.SEARCH else S.FAILED,
+            reason=R.NO_RESULTS,
+            values={"outcome": {"type": "no_results", "message": message}},
+        )
+        return ActionResult(task=task, reply=message)
+    code, name = resolve_term(params.get("term"), datetime.now(CENTRAL).date())
+    task = await apply_transition(session, task, to_status=S.SEARCHING, reason=R.SEARCH_STARTED)
+    return ActionResult(
+        task=task,
+        reply=f"Looking up {query} for {name} in UW's public course search...",
+        adapter={
+            "site": "enroll_live",
+            "op": "search",
+            "query": query,
+            "designation": designation,
+            "term_code": code,
+            "term_name": name,
+        },
+    )
+
+
+async def course_result(
+    session: AsyncSession,
+    ctx: AppContext,
+    *,
+    user_id: str,
+    task_id: uuid.UUID,
+    version: int,
+    outcome: str,
+    course: dict[str, Any] | None,
+    packages: list[dict[str, Any]],
+) -> ActionResult:
+    """Rank the packages the extension read from UW's public course search."""
+    async with session.begin():
+        task = await _load_at(session, user_id, task_id, version, S.SEARCHING)
+        if task.module != Module.COURSES or not ctx.live_courses:
+            raise IllegalTransition("only live course searches take course results")
+        kind = Kind(task.kind)
+        if outcome == "error":
+            info = {"type": "error", "message": "I couldn't read UW's course search."}
+            task = await apply_transition(
+                session, task, to_status=S.FAILED, reason=R.INTERNAL_ERROR, values={"outcome": info}
+            )
+            return ActionResult(task=task, reply=info["message"] + " Please try again.")
+        prefs = await ranking_preferences(session, user_id)
+
+    params = task.params
+    _, term_name = resolve_term(params.get("term"), datetime.now(CENTRAL).date())
+    what = params.get("course") or params.get("keywords") or "that"
+    rows: list[dict[str, Any]] = []
+    summary = ""
+    message = f"I couldn't find {what} in UW's course search for {term_name}."
+    if outcome == "found" and course is not None:
+        # Only packages of the course the extension says it found, in the term it searched.
+        sections = [
+            s
+            for s in parse_live_packages(
+                packages, designation=course["designation"], title=course["title"]
+            )
+            if (s.term_code, s.subject_code, s.course_id)
+            == (course["term_code"], course["subject_code"], course["course_id"])
+        ]
+        rows, summary = await _rank_sections(
+            ctx,
+            params,
+            sections,
+            prefs,
+            term_name=term_name,
+            where=f"for {term_name} (live from UW's public course search)",
+            source="live",
+        )
+        if not rows:
+            wanted = _wanted_section(params)
+            names = ", ".join(" + ".join(s.section_names) for s in sections)
+            message = (
+                f"{course['designation']} has no {wanted}. Its sections are: {names}."
+                if wanted and sections
+                else f"{course['designation']} has no sections listed for {term_name}."
+            )
+
+    async with session.begin():
+        task = await _reload(session, task)
+        if not rows:
+            task = await apply_transition(
+                session,
+                task,
+                to_status=S.DONE if kind is Kind.SEARCH else S.FAILED,
+                reason=R.NO_RESULTS,
+                values={"outcome": {"type": "no_results", "message": message}},
+            )
+            return ActionResult(task=task, reply=message)
+        stored = await _store_candidates(session, task, rows)
+        task = await apply_transition(
+            session,
+            task,
+            to_status=S.DONE if kind is Kind.SEARCH else S.CANDIDATES,
+            reason=R.RESULTS_READY if kind is Kind.SEARCH else R.CANDIDATES_READY,
+        )
+        return ActionResult(task=task, reply=summary, candidates=stored)
 
 
 # --- CBTF adapter results ----------------------------------------------------------------

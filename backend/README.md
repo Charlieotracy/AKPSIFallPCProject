@@ -97,6 +97,7 @@ Read from environment variables and an optional, git-ignored `backend/.env`.
 | `WATCHER_ENABLED` | `true` | In-process seat watcher loop. |
 | `WATCH_POLL_SECONDS` | `60` | Per-watch interval (15–3600), plus jitter and error backoff. |
 | `CONFIRM_TOKEN_TTL_SECONDS` | `300` | Confirm token lifetime (30–3600). |
+| `COURSE_SOURCE` | `fixture` | `browser`: course searches use live UW data fetched by the extension (`docs/course-api.md`). Watches then hand off. |
 | `FIXTURES_DIR` | `<repo>/fixtures` | Fixture catalog and saved pages. |
 
 **Warning:** never set `APP_ENV` to `local` or `test` in a deployed environment.

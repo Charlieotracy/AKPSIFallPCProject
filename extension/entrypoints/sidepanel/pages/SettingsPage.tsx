@@ -7,6 +7,12 @@ import {
   getBackendConfig,
   saveBackendConfig,
 } from "../../../lib/config";
+import {
+  ENROLL_ORIGIN,
+  probeEnrollApi,
+  probeVerdict,
+  type ProbeResult,
+} from "../../../lib/adapters/enrollProbe";
 
 const STORAGE_KEY = "jev-preferences";
 
@@ -98,6 +104,28 @@ export default function SettingsPage({ mode, onConnectionChange }: Props) {
       await testConnection();
     } catch (err) {
       setConnection(err instanceof Error ? err.message : "Invalid backend URL.");
+    }
+  }
+
+  const [probing, setProbing] = useState(false);
+  const [probeNote, setProbeNote] = useState("");
+  const [probeResults, setProbeResults] = useState<ProbeResult[]>([]);
+
+  async function testLiveCourses() {
+    setProbing(true);
+    setProbeResults([]);
+    setProbeNote("");
+    try {
+      // Must be requested from this click: Chrome only shows the prompt on a user gesture.
+      if (!(await ensureHostPermission(ENROLL_ORIGIN))) {
+        setProbeNote("Permission to reach public.enroll.wisc.edu was not granted.");
+        return;
+      }
+      const results = await probeEnrollApi();
+      setProbeResults(results);
+      setProbeNote(probeVerdict(results));
+    } finally {
+      setProbing(false);
     }
   }
 
@@ -226,12 +254,47 @@ export default function SettingsPage({ mode, onConnectionChange }: Props) {
           <ul className="text-xs text-zinc-500">
             <li>Extraction: {status.extraction === "anthropic" ? "Claude" : "offline rules"}</li>
             <li>Decisions: {status.decisions === "jev" ? "Jev" : "offline rules"}</li>
-            <li>Courses: {status.course_source} catalog · fixtures {status.fixtures ? "on" : "off"}</li>
+            <li>
+              Courses:{" "}
+              {status.course_source === "browser"
+                ? "live from UW, read in this browser"
+                : `${status.course_source} catalog`}{" "}
+              · fixtures {status.fixtures ? "on" : "off"}
+            </li>
           </ul>
         )}
         <p className="text-xs text-zinc-500">
           The token is stored in this browser's extension storage and only sent to this backend.
         </p>
+      </section>
+
+      <section className="mt-4 space-y-3 rounded-xl border border-zinc-200 bg-white p-4">
+        <h3 className="font-semibold">Live UW course data (experiment)</h3>
+        <p className="text-sm text-zinc-500">
+          Checks whether this browser can read UW's public course search. It sends three
+          read-only requests to public.enroll.wisc.edu, without cookies, only when you press the
+          button. Course searches use live data only when the backend runs with
+          COURSE_SOURCE=browser; otherwise they use the offline catalog.
+        </p>
+        <button
+          type="button"
+          disabled={probing}
+          onClick={() => void testLiveCourses()}
+          className="w-full rounded-lg border border-[#C5050C] py-2 text-sm font-semibold text-[#C5050C] hover:bg-red-50 disabled:opacity-50"
+        >
+          {probing ? "Testing..." : "Test live course API"}
+        </button>
+        {probeNote && <p role="status" className="text-sm font-medium text-zinc-700">{probeNote}</p>}
+        {probeResults.length > 0 && (
+          <ul className="space-y-1 text-xs text-zinc-500">
+            {probeResults.map((r) => (
+              <li key={r.name}>
+                <span className="font-semibold">{r.name}</span>
+                {r.confirmedShape ? "" : " (guessed request)"}: {r.summary}
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="mt-4 rounded-xl border border-zinc-200 bg-white p-4">
@@ -245,8 +308,10 @@ export default function SettingsPage({ mode, onConnectionChange }: Props) {
         <h3 className="font-semibold">Privacy and security</h3>
         <div className="mt-3 rounded-lg bg-zinc-50 p-3 text-xs leading-relaxed text-zinc-600">
           Jev talks only to the backend above. The CBTF adapter runs only on the saved local
-          fixture page; it never opens live UW sites or signs in for you. Demo mode does not
-          contact the backend.
+          fixture page; it never opens live UW sites or signs in for you. The only requests to a UW
+          site are read-only course lookups on public.enroll.wisc.edu (the test above, and
+          course searches when live course data is on), sent without cookies. Demo mode does
+          not contact the backend.
         </div>
         <ul className="mt-3 list-disc space-y-2 pl-4 text-sm text-zinc-600">
           <li>Never enter your NetID password into Jev.</li>

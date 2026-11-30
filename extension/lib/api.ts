@@ -13,6 +13,7 @@ import type {
   WatchOut,
 } from "../shared/types";
 import type { AdapterCandidate, Confirmation, PageState } from "./adapters/prairietestFixture";
+import type { CourseSearchResult } from "./adapters/enrollLive";
 import { getBackendConfig } from "./config";
 
 export interface ChatRequest {
@@ -105,7 +106,14 @@ export const postAdapterResult = (
     candidates,
   });
 
-export const resumeTask = (task: Task) =>
+export const postCourseResult = (task: Task, result: CourseSearchResult) =>
+  post<ActionResponse>(t(task, "course-result"), {
+    expected_version: task.version,
+    outcome: result.outcome,
+    ...(result.outcome === "found" ? { course: result.course, packages: result.packages } : {}),
+  });
+
+export const resumeTask =(task: Task) =>
   post<ActionResponse>(t(task, "resume"), { expected_version: task.version });
 
 export const selectCandidate = (task: Task, candidate: Candidate) =>

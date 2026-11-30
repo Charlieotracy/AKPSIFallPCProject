@@ -22,6 +22,7 @@ from app.schemas.actions import (
     CommitIn,
     ConfirmIn,
     ConfirmOut,
+    CourseResultIn,
     ReservationOut,
     SelectIn,
     VersionIn,
@@ -81,6 +82,25 @@ async def adapter_result(
             version=body.expected_version,
             page_state=body.page_state,
             candidates=[c.model_dump() for c in body.candidates],
+        )
+    )
+
+
+@router.post("/course-result", response_model=ActionResponse)
+async def course_result(
+    task_id: UUID, body: CourseResultIn, user: UserDep, session: SessionDep, ctx: CtxDep
+):
+    """Live courses: the extension posts what it read from UW's public course search."""
+    return to_response(
+        await actions.course_result(
+            session,
+            ctx,
+            user_id=user.id,
+            task_id=task_id,
+            version=body.expected_version,
+            outcome=body.outcome,
+            course=body.course.model_dump() if body.course else None,
+            packages=[p.model_dump(by_alias=True) for p in body.packages],
         )
     )
 

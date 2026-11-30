@@ -26,12 +26,16 @@ import {
   getStatus,
   postAdapterResult,
   postBookingResult,
+  postCourseResult,
   resumeTask,
   runTask,
   selectCandidate as apiSelect,
   unselect,
 } from "./apiClient";
 import type { AdapterResponse, BookResponse, SearchResponse } from "../../lib/messages";
+import { searchCourse, type CourseSearchRequest } from "../../lib/adapters/enrollLive";
+import { ENROLL_ORIGIN } from "../../lib/adapters/enrollProbe";
+import { ensureHostPermission } from "../../lib/config";
 
 type Mode = "demo" | "live";
 const MODE_KEY = "jev-mode";
@@ -208,9 +212,33 @@ export default function App() {
     if (response.handoff) setHandoff(response.handoff);
     if (response.reservation) setReservation(response.reservation);
     if (response.watch) setWatched((w) => new Set(w).add(response.watch!.id));
-    if (response.adapter?.op === "search") {
-      await runAdapterSearch(response.task, response.adapter.path);
+    const adapter = response.adapter;
+    if (adapter?.site === "enroll_live") {
+      await runCourseSearch(response.task, {
+        query: adapter.query,
+        designation: adapter.designation,
+        termCode: adapter.term_code,
+      });
+    } else if (adapter?.op === "search") {
+      await runAdapterSearch(response.task, adapter.path);
     }
+  }
+
+  /** Live courses: read UW's public course search from this browser, then let the backend rank. */
+  async function runCourseSearch(task: Task, request: CourseSearchRequest) {
+    // Retry is a click, so Chrome will show the permission prompt from it.
+    if (!(await ensureHostPermission(ENROLL_ORIGIN))) {
+      setRetry(() => () => runCourseSearch(task, request));
+      throw new Error(
+        "Jev needs your permission to read public.enroll.wisc.edu. Press Retry and allow it.",
+      );
+    }
+    setProgress(`Searching UW's course search for ${request.query}...`);
+    const result = await searchCourse(request);
+    if (result.outcome === "found") {
+      setProgress(`Found ${result.packages.length} sections. Ranking...`);
+    }
+    await applyAction(await postCourseResult(task, result));
   }
 
   async function runAdapterSearch(task: Task, path: string) {

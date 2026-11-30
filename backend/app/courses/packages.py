@@ -54,14 +54,21 @@ class Section:
         return self.status == "OPEN" and self.open_seats > 0
 
 
-def _ms_to_time(value: Any) -> time | None:
-    if not isinstance(value, int) or not 0 <= value < 24 * 3600 * 1000:
+def _ms_to_time(value: Any, offset_ms: int = 0) -> time | None:
+    if not isinstance(value, int):
+        return None
+    value -= offset_ms
+    if not 0 <= value < 24 * 3600 * 1000:
         return None
     minutes = value // 60000
     return time(minutes // 60, minutes % 60)
 
 
-def parse_package(pkg: dict[str, Any], *, designation: str, title: str) -> Section:
+def parse_package(
+    pkg: dict[str, Any], *, designation: str, title: str, time_offset_ms: int = 0
+) -> Section:
+    """`time_offset_ms` is subtracted from meeting times: 0 for the fixture catalog (local
+    midnight), app.courses.live.LIVE_TIME_OFFSET_MS for the live API."""
     status_obj = pkg.get("packageEnrollmentStatus") or {}
     status = str(status_obj.get("status") or "UNKNOWN").upper()
     if status not in KNOWN_STATUSES:
@@ -73,8 +80,8 @@ def parse_package(pkg: dict[str, Any], *, designation: str, title: str) -> Secti
         for meeting in section.get("classMeetings") or []:
             if meeting.get("meetingType") != "Class":
                 continue
-            start = _ms_to_time(meeting.get("meetingTimeStart"))
-            end = _ms_to_time(meeting.get("meetingTimeEnd"))
+            start = _ms_to_time(meeting.get("meetingTimeStart"), time_offset_ms)
+            end = _ms_to_time(meeting.get("meetingTimeEnd"), time_offset_ms)
             days = tuple(
                 _DAY_CODES[d] for d in meeting.get("meetingDaysList") or [] if d in _DAY_CODES
             )

@@ -19,6 +19,7 @@ class AppContext:
     fixtures_enabled: bool  # saved fixture pages are served (local/test only)
     confirm_ttl_seconds: int = 300
     watch_poll_seconds: int = 60
+    live_courses: bool = False  # COURSE_SOURCE=browser: the extension fetches course data
 
 
 # Honest next steps for things this build does not automate. Shown verbatim to the user.
@@ -51,6 +52,16 @@ HANDOFFS: dict[str, dict[str, str | None]] = {
             "yourself."
         ),
         "url": "https://enroll.wisc.edu/",
+        "phone": None,
+    },
+    "courses_watch_live": {
+        "reason": "live_watch_not_built",
+        "message": (
+            "Seat watching on live UW course data isn't built yet (the team is waiting on UW "
+            "IT's permission to poll). Ask me to find sections and I'll show current seats, or "
+            "check Course Search & Enroll."
+        ),
+        "url": "https://public.enroll.wisc.edu/",
         "phone": None,
     },
     "cbtf_watch": {

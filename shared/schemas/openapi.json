@@ -9,9 +9,13 @@
         "$ref": "#/components/schemas/AdapterRequest"
        },
        {
+        "$ref": "#/components/schemas/CourseLookupRequest"
+       },
+       {
         "type": "null"
        }
-      ]
+      ],
+      "title": "Adapter"
      },
      "candidates": {
       "items": {
@@ -621,6 +625,97 @@
     "title": "ConfirmationIn",
     "type": "object"
    },
+   "CourseLookupRequest": {
+    "description": "Tell the extension to look up `query` in term `term_code` on UW's public course search,\nin the user's browser, and post the result to /tasks/{id}/course-result. `designation` is\nset when the user named a course number (\"COMP SCI 354\"); the hit must match it exactly.",
+    "properties": {
+     "designation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Designation"
+     },
+     "op": {
+      "const": "search",
+      "title": "Op",
+      "type": "string"
+     },
+     "query": {
+      "title": "Query",
+      "type": "string"
+     },
+     "site": {
+      "const": "enroll_live",
+      "title": "Site",
+      "type": "string"
+     },
+     "term_code": {
+      "title": "Term Code",
+      "type": "string"
+     },
+     "term_name": {
+      "title": "Term Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "site",
+     "op",
+     "query",
+     "designation",
+     "term_code",
+     "term_name"
+    ],
+    "title": "CourseLookupRequest",
+    "type": "object"
+   },
+   "CourseResultIn": {
+    "additionalProperties": false,
+    "properties": {
+     "course": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LiveCourseIn"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "expected_version": {
+      "minimum": 1.0,
+      "title": "Expected Version",
+      "type": "integer"
+     },
+     "outcome": {
+      "enum": [
+       "found",
+       "not_found",
+       "error"
+      ],
+      "title": "Outcome",
+      "type": "string"
+     },
+     "packages": {
+      "items": {
+       "$ref": "#/components/schemas/LivePackageIn"
+      },
+      "maxItems": 500,
+      "title": "Packages",
+      "type": "array"
+     }
+    },
+    "required": [
+     "expected_version",
+     "outcome"
+    ],
+    "title": "CourseResultIn",
+    "type": "object"
+   },
    "HTTPValidationError": {
     "properties": {
      "detail": {
@@ -682,6 +777,232 @@
     ],
     "title": "Kind",
     "type": "string"
+   },
+   "LiveCourseIn": {
+    "additionalProperties": false,
+    "properties": {
+     "course_id": {
+      "pattern": "^\\d{1,8}$",
+      "title": "Course Id",
+      "type": "string"
+     },
+     "designation": {
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Designation",
+      "type": "string"
+     },
+     "subject_code": {
+      "pattern": "^\\d{1,6}$",
+      "title": "Subject Code",
+      "type": "string"
+     },
+     "term_code": {
+      "pattern": "^\\d{4}$",
+      "title": "Term Code",
+      "type": "string"
+     },
+     "title": {
+      "default": "",
+      "maxLength": 200,
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "term_code",
+     "subject_code",
+     "course_id",
+     "designation"
+    ],
+    "title": "LiveCourseIn",
+    "type": "object"
+   },
+   "LiveMeetingIn": {
+    "additionalProperties": false,
+    "properties": {
+     "meetingDaysList": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 7,
+      "title": "Meetingdayslist",
+      "type": "array"
+     },
+     "meetingTimeEnd": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meetingtimeend"
+     },
+     "meetingTimeStart": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meetingtimestart"
+     },
+     "meetingType": {
+      "anyOf": [
+       {
+        "maxLength": 32,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meetingtype"
+     }
+    },
+    "title": "LiveMeetingIn",
+    "type": "object"
+   },
+   "LivePackageIdIn": {
+    "additionalProperties": false,
+    "properties": {
+     "packageId": {
+      "anyOf": [
+       {
+        "maxLength": 32,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Packageid"
+     }
+    },
+    "title": "LivePackageIdIn",
+    "type": "object"
+   },
+   "LivePackageIn": {
+    "additionalProperties": false,
+    "properties": {
+     "courseId": {
+      "pattern": "^\\d{1,8}$",
+      "title": "Courseid",
+      "type": "string"
+     },
+     "enrollmentClassNumber": {
+      "maximum": 999999.0,
+      "minimum": 1.0,
+      "title": "Enrollmentclassnumber",
+      "type": "integer"
+     },
+     "enrollmentPackageUniqueId": {
+      "$ref": "#/components/schemas/LivePackageIdIn"
+     },
+     "packageEnrollmentStatus": {
+      "$ref": "#/components/schemas/LivePackageStatusIn"
+     },
+     "sections": {
+      "items": {
+       "$ref": "#/components/schemas/LiveSectionIn"
+      },
+      "maxItems": 10,
+      "title": "Sections",
+      "type": "array"
+     },
+     "subjectCode": {
+      "pattern": "^\\d{1,6}$",
+      "title": "Subjectcode",
+      "type": "string"
+     },
+     "termCode": {
+      "pattern": "^\\d{4}$",
+      "title": "Termcode",
+      "type": "string"
+     }
+    },
+    "required": [
+     "termCode",
+     "subjectCode",
+     "courseId",
+     "enrollmentClassNumber"
+    ],
+    "title": "LivePackageIn",
+    "type": "object"
+   },
+   "LivePackageStatusIn": {
+    "additionalProperties": false,
+    "properties": {
+     "availableSeats": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Availableseats"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "maxLength": 32,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     },
+     "waitlistTotal": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Waitlisttotal"
+     }
+    },
+    "title": "LivePackageStatusIn",
+    "type": "object"
+   },
+   "LiveSectionIn": {
+    "additionalProperties": false,
+    "properties": {
+     "classMeetings": {
+      "items": {
+       "$ref": "#/components/schemas/LiveMeetingIn"
+      },
+      "maxItems": 20,
+      "title": "Classmeetings",
+      "type": "array"
+     },
+     "sectionNumber": {
+      "maxLength": 16,
+      "title": "Sectionnumber",
+      "type": "string"
+     },
+     "type": {
+      "maxLength": 16,
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "sectionNumber"
+    ],
+    "title": "LiveSectionIn",
+    "type": "object"
    },
    "Module": {
     "enum": [
@@ -1804,6 +2125,60 @@
      }
     },
     "summary": "Confirm",
+    "tags": [
+     "actions"
+    ]
+   }
+  },
+  "/tasks/{task_id}/course-result": {
+   "post": {
+    "description": "Live courses: the extension posts what it read from UW's public course search.",
+    "operationId": "course_result_tasks__task_id__course_result_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "task_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Task Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CourseResultIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ActionResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Course Result",
     "tags": [
      "actions"
     ]

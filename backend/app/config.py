@@ -42,6 +42,10 @@ class Settings(BaseSettings):
     confirm_token_ttl_seconds: int = Field(300, ge=30, le=3600)
     # Repo-level fixtures/ (course catalog, saved PrairieTest pages). Unset: <repo>/fixtures.
     fixtures_dir: str | None = None
+    # "fixture": the synthetic catalog. "browser": the extension fetches UW's public course
+    # API in the user's browser and posts packages back (app/courses/live.py). The backend
+    # itself never calls UW.
+    course_source: Literal["fixture", "browser"] = "fixture"
 
     @property
     def fixture_routes_enabled(self) -> bool:
