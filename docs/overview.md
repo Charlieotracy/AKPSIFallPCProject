@@ -23,7 +23,7 @@ It covers four areas ("modules"):
 
 | Module | Real-world system | What this build does |
 | --- | --- | --- |
-| `courses` | Course Search & Enroll | Searches a **fixture** catalog, ranks sections, watches for open seats |
+| `courses` | Course Search & Enroll | Searches a **fixture** catalog (default) or **UW's live public course search** via the browser; ranks sections; watches for open seats (fixture only) |
 | `cbtf` | Computer-Based Testing Facility exam slots | Books on a **saved fixture page** with enforced confirmation |
 | `uhs` | University Health Services | Explains how to book (online or by phone) |
 | `tickets` | Badgers athletics tickets | Points to official channels; never buys |
@@ -34,7 +34,8 @@ passwords.
 
 **Why "fixtures"?** We have no permission to automate the live UW sites yet (§8). So the demo
 uses saved or synthetic copies of their data and pages, called **fixtures**, and every flow is
-real code running against fake data.
+real code running against fake data. The one exception is course **search**: it can read UW's
+real public data, read-only, from the student's browser (§4.4).
 
 ---
 
@@ -44,7 +45,7 @@ real code running against fake data.
 | --- | --- | --- |
 | Side panel UI (P1) | **Arya Nathan** | Chat screen, option cards, confirm dialog, Watches and Settings pages, a mock "Demo" mode, the first API client |
 | Backend core (P2, tech lead) | **Krishiv Thakkar** | FastAPI app, database tables and migrations, the task **state machine**, CI |
-| Backend services (P3) | **Rohan Nuthi** | Java Watch Service skeleton and UW course-API client, and research into how that API works and why we can't call it yet |
+| Backend services (P3) | **Rohan Nuthi** | Java Watch Service skeleton and UW course-API client; research into how that API works and why servers can't call it; **live course search through the extension** (`2dcdc67`, §4.4) |
 | Conversation (P4) | **Jeffrey Yao** | Turning a message into structured parameters (Claude), follow-up questions, reply wording, `POST /chat` |
 | Jev layer + evals (P5) | **Ari Bajaj** | `decide()` (the one door to Jev), the question library, thresholds, labeled test sets |
 | Site integrations (P6) | **Charlie Tracy** | Repo setup. The browser-automation part was not on any branch; it was built in the integration (§4.3) |
@@ -92,6 +93,9 @@ Chrome extensions are split into parts that can't call each other directly, so t
   messages, and pops up notifications. Only it can talk to tabs.
 - **Content script**: code Chrome injects into a specific web page. It can read and click that
   page, but it can't see the side panel. Ours runs on exactly one page: the saved CBTF fixture.
+
+The side panel can also call **UW's public course search** directly. That's a plain read-only
+HTTP request from the student's browser, not a content script (§4.4).
 
 ### Backend pieces (`backend/`)
 
@@ -180,7 +184,39 @@ permission.
    - Mismatch: `handed_off` ("check the exam site yourself").
    - Failure: `failed`.
 
-### 4.4 UHS and tickets
+### 4.4 Live course search (`COURSE_SOURCE=browser`), added by Rohan
+
+**The problem it solves:** UW's course API rejects requests from servers (HTTP 403), but it
+answers a normal browser. So the **extension** fetches the data and the **backend** only ranks
+it. The backend never calls UW.
+
+1. Chat creates the task as in §4.1.
+2. `run` doesn't read the fixture catalog. It replies with an adapter request:
+   `{site: "enroll_live", query: "COMP SCI 354", term_code: "1274", …}`, and the task becomes
+   `searching`.
+3. **Panel** (`lib/adapters/enrollLive.ts`):
+   - On first use, Chrome asks the student to allow `public.enroll.wisc.edu`.
+   - The panel then makes two read-only requests (search, then the course's sections), sending no
+     cookies.
+   - It keeps only seats, section names and meeting times; instructor names and rooms never leave
+     the browser.
+4. **Panel** posts that to `POST /tasks/{id}/course-result`.
+5. **Backend** (`app/courses/live.py`) parses it with the **same parser and ranking** as the
+   fixture data, so cards look identical except for the "live" label.
+
+Details Rohan worked out from the real data:
+
+- **Exact match:** UW's search is fuzzy (CS 354 isn't always the top hit), so the adapter matches
+  the course designation exactly.
+- **Meeting times:** these arrive as milliseconds in Central Standard Time and are shifted 6 hours
+  (69600000 → 1:20 PM). This was inferred from captured data, not confirmed by UW.
+- **Term codes:** `1` + last two digits of the academic year's end + season digit (2 fall,
+  4 spring, 6 summer). 1272 = Fall 2026 is confirmed; 1274/1276 are inferred.
+- **Not live yet:** seat **watching** on live data still hands off, because automated polling
+  needs UW IT's approval.
+- **Diagnostics:** Settings → "Test live course API" checks whether UW answers this browser.
+
+### 4.5 UHS and tickets
 
 `run` doesn't pretend. It moves the task straight to `handed_off` and returns the official next
 step:
@@ -233,6 +269,16 @@ The panel shows this as a "Your next step" card.
 - `GET /status` shows which mode is active.
 - *Why:* anyone can run and test the whole demo for free, with identical results each time.
 
+**Live data: the browser fetches, the backend decides.**
+
+- With `COURSE_SOURCE=browser`, only the extension talks to UW. The backend never does.
+- The extension trims UW's response before sending it. The backend accepts only the fields it
+  ranks on, and only for the course the panel says it found.
+- Both data sources go through one parser and one ranking function, so behavior doesn't drift
+  between demo and live.
+- *Why:* it works within UW's server block without collecting extra personal data, and fixture
+  mode stays the default.
+
 **Fixtures instead of live sites.**
 
 - The fixture catalog keeps the real API's JSON shape. The fixture exam page is clearly labeled
@@ -263,6 +309,8 @@ The panel shows this as a "Your next step" card.
 | `backend/app/agent/jev/` | `decide()`, questions, thresholds, OpenRouter client | Ari, nav k |
 | `backend/app/agent/offline.py` | No-key extraction and decisions | integration |
 | `backend/app/courses/` | Fixture course source, parser, ranking | integration (on Rohan's API notes) |
+| `backend/app/courses/live.py`, `POST /course-result` | Live course results: term codes, time fix, ranking | Rohan |
+| `extension/lib/adapters/enrollLive.ts`, `enrollProbe.ts` | Browser-side UW course search; Settings probe | Rohan |
 | `backend/app/watchers/` | Seat watches, alerts | integration (P3 scope) |
 | `backend/app/services/actions.py`, `app/api/actions.py` | run / select / confirm / commit / verify | integration |
 | `backend/migrations/versions/` | `0001` tasks (Krishiv), `0002` everything new | |
@@ -283,8 +331,8 @@ The panel shows this as a "Your next step" card.
 
 **Verified:**
 
-- 303 backend tests on SQLite and PostgreSQL 15.
-- 29 extension tests.
+- 314 backend tests and 41 extension tests after Rohan's live-search change. The backend suite
+  was 303 on both SQLite and PostgreSQL 15 before it.
 - A 23-step scripted walkthrough (`backend/scripts/demo_walkthrough.py`).
 - nav k's manual run of the installed extension with live Jev: course search, CBTF booking
   (PTF-12031430) and a seat alert.
@@ -293,9 +341,12 @@ The panel shows this as a "Your next step" card.
 
 ## 8. What isn't real yet, and why
 
-- **Live course data:** UW's servers block requests from our backend, and we're waiting on UW IT
-  (DoIT) permission. A next step could read course search from inside the browser instead.
-  Enrolling would also need a logged-in "cart" adapter behind the same confirm token.
+- **Live course data:**
+  - **Search** works live through the browser (§4.4).
+  - Seat **watching** on live data waits on UW IT (DoIT) permission to poll.
+  - **Enrolling** needs a logged-in "cart" adapter behind the same confirm token.
+  - The search filter body and the spring/summer term codes are still best guesses (see
+    `docs/course-api.md`).
 - **Real CBTF, MyUHS, ticket listings:** not built. UW's CBTF system isn't even confirmed.
 - **Email alerts, calendar sync:** not built. `.ics` download works.
 - **Jev outage:** if Jev is configured but down, the fallback is unsure about routing, so the
@@ -312,6 +363,7 @@ The panel shows this as a "Your next step" card.
 | Commit | Any action that creates, changes, cancels or pays for something; needs a confirm token |
 | Confirm token | One-time ticket from the student's Confirm click, good for one option for 5 minutes |
 | Content script | Extension code injected into a web page so it can read and click it |
+| Course source | Where course data comes from: `fixture` (synthetic catalog, default) or `browser` (UW live, via the extension) |
 | Fixture | Saved or synthetic copy of real data or pages, used instead of live systems |
 | Handoff | The assistant stops and tells the student the official next step |
 | Jev | Decision model that answers bounded questions with probabilities |
