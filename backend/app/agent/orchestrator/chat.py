@@ -83,10 +83,15 @@ def build_decider(
     *,
     jev_api_key: str | None = None,
     jev_base_url: str | None = None,
+    openrouter_key: str | None = None,
+    openrouter_model: str = "typesafe/jev-1.14",
     anthropic_api_key: str | None = None,
 ) -> Decider:
     """Jev first; Claude as the fallback classifier when a key is set, else the offline one."""
-    client = JevClient(base_url=jev_base_url, api_key=jev_api_key)
+    client = JevClient(
+        base_url=jev_base_url, api_key=jev_api_key,
+        openrouter_key=openrouter_key, openrouter_model=openrouter_model,
+    )
     fallback = (
         AnthropicFallback(api_key=anthropic_api_key) if anthropic_api_key else HeuristicFallback()
     )

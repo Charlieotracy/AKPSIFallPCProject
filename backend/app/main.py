@@ -47,6 +47,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.decider = build_decider(
         jev_api_key=_secret(settings.jev_api_key),
         jev_base_url=settings.jev_api_base_url,
+        openrouter_key=_secret(settings.openrouter_api_key),
+        openrouter_model=settings.openrouter_jev_model,
         anthropic_api_key=anthropic_key,
     )
     app.include_router(health.router)

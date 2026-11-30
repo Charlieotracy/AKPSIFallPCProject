@@ -13,30 +13,17 @@ for the design this follows.
   them. All placeholders at 0.8 per the plan; real numbers come from
   `evals/` once there's a labeled set per question and (eventually) a real
   Jev key to test against.
-- `client.py` — low-level HTTP client: retries with backoff on timeouts/5xx/429,
-  no retry on other 4xx. **The request/response field names are UNCONFIRMED**
-  — copied from the example in the team plan, not from real TypeSafe docs,
-  because we don't have an API key yet. Check `_parse_jev_response` in
-  `decide.py` against the real response shape as soon as one exists.
-- `fallback.py` — `HeuristicFallback` (offline, keyword-based, used in tests
-  and as the harness baseline) and `AnthropicFallback` (calls Claude, needs
-  `ANTHROPIC_API_KEY`) for when Jev is down or rate-limited.
-- `decide.py` — the entrypoint. Tries Jev, falls back to the LLM classifier
-  per question on `JevUnavailableError`, logs every call via `logging_util.py`.
-- `logging_util.py` — structured per-call latency/cost logging.
+- `client.py` sends typed questions to the OpenRouter Decisions API when
+  `OPENROUTER_API_KEY` is set in the backend environment. The default model
+  is `typesafe/jev-1.14`. Set `OPENROUTER_JEV_MODEL` to select another
+  compatible Jev decision model. The direct gateway settings remain available
+  for installations using `JEV_API_KEY` and `JEV_API_BASE_URL`.
+- `decide.py` validates typed answers, maps the fit score to 0–1, and
+  records provider cost and latency. Provider failures use the configured
+  fallback classifier. Missing credentials allow an offline heuristic.
+- The backend owns the keys. The panel only calls the backend.
 
-## Status / what's blocked
-
-- **No real Jev API key yet** (early access) — `JevClient` always raises
-  `JevUnavailableError` and every call runs through the fallback until one
-  is set via `JEV_API_KEY` / `JEV_API_BASE_URL`.
-- **Not wired into a FastAPI app yet** — that's P2's `/decide` route and
-  schemas (`shared/schemas/`), which don't exist in this repo yet. This
-  package has no dependency on them; it's a plain Python module ready to be
-  imported once that scaffolding lands.
-- **`page_state` / `next_action` have no real site fixtures yet** — those
-  come from P6 (Charlie)'s adapters. `evals/datasets/page_state_v1.jsonl` is
-  synthetic in the meantime.
+See the [OpenRouter Jev API guide](https://openrouter.ai/blog/tutorials/how-to-use-jev/).
 
 ## Running tests
 

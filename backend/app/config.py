@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     # POST /chat. Unset ANTHROPIC_API_KEY: /chat answers 503. Unset JEV_API_KEY: every Jev
     # decision uses the fallback classifier (Claude if ANTHROPIC_API_KEY is set, else offline).
     anthropic_api_key: SecretStr | None = None
+    openrouter_api_key: SecretStr | None = None
+    openrouter_jev_model: str = "typesafe/jev-1.14"
     jev_api_key: SecretStr | None = None
     jev_api_base_url: str | None = None
 
@@ -38,7 +40,7 @@ class Settings(BaseSettings):
     def _empty_url_is_unset(cls, value: str | None) -> str | None:
         return value or None
 
-    @field_validator("anthropic_api_key", "jev_api_key", mode="before")
+    @field_validator("anthropic_api_key", "jev_api_key", "openrouter_api_key", mode="before")
     @classmethod
     def _empty_key_is_unset(cls, value: object) -> object:
         return value or None
