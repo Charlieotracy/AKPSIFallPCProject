@@ -35,7 +35,7 @@ Measured on November 30, 2026, against `typesafe/jev-1.14`.
 
 | Dataset | Cases | Offline correct | Live Jev correct |
 |---|---:|---:|---:|
-| Routing | 36 | 31 | 32 |
+| Routing | 36 | 31 | 36 |
 | Readiness | 20 | 12 | 16 |
 | Page state | 15 | 7 | 11 |
 | Commit detection | 18 | 10 | 17 |

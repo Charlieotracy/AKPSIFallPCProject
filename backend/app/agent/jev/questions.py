@@ -13,7 +13,13 @@ from .models import Question
 QUESTIONS: dict[str, Question] = {
     "route": Question(
         type="choice",
-        instructions="Which module should handle this message?",
+        instructions=(
+            "Choose the service the student wants to use. cbtf handles reserving, changing, "
+            "or finding exam and midterm slots, including PrairieTest, even when a course "
+            "number appears. courses handles course enrollment, class sections, seats, "
+            "and waitlists. uhs handles campus health appointments. tickets handles Badgers "
+            "sports event tickets and resale listings. Choose other for unrelated requests."
+        ),
         options=["courses", "uhs", "cbtf", "tickets", "other"],
     ),
     "ready": Question(
