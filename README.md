@@ -1,13 +1,14 @@
 # Jev UW
 
-![Jev UW demo: course search, seat watch and CBTF booking in the side panel](docs/assets/jev-uw-demo.gif)
+![Jev UW demo: live UW course search for Fall 2026 and Spring 2027, then a verified CBTF fixture booking](docs/assets/jev-uw-live-demo.gif)
 
 A UW-Madison scheduling assistant: a Chrome side panel plus a FastAPI backend. Ask in plain
 language to find course sections, watch for open seats, or book a CBTF exam slot; it ranks the
 options and books only what you confirm.
 
-The demo runs **fully offline on fixture data**: no API keys needed, no UW site contacted,
-nothing real booked. See [How Jev UW fits together](docs/overview.md) for the design.
+By default it runs **fully offline on fixture data**: no API keys, no UW site contacted, nothing
+real booked. Optionally, course search can use **live UW data** read from your browser (above).
+See [How Jev UW fits together](docs/overview.md) for the design.
 
 ## Prerequisites
 
@@ -48,7 +49,26 @@ curl -X POST localhost:8000/dev/fixtures/seats -H 'content-type: application/jso
   -d '{"term_code": "1274", "class_number": 40017, "open_seats": 2}'
 ```
 
-The full walkthrough is in [docs/demo-script.md](docs/demo-script.md).
+The full walkthrough is in [docs/demo-script.md](docs/demo-script.md)
+([offline demo GIF](docs/assets/jev-uw-demo.gif)).
+
+### Optional: live UW course search
+
+```sh
+COURSE_SOURCE=browser ./scripts/start-demo.sh
+```
+
+The side panel then reads UW's public course search from your browser (read-only, no cookies);
+the backend only ranks what it returns.
+
+1. Allow access when Chrome asks for `public.enroll.wisc.edu`. To grant it ahead of time, use
+   Settings → **Test live course API**.
+2. Pick **Fall 2026** or **Spring 2027** in the **Course semester** selector above the chat input.
+   A semester named in your message wins, e.g. `Find sections of CS 354 for Spring 2027`.
+3. Send `Find sections of CS 354`. Cards show the semester and "live UW data".
+
+Seat watching and enrolling stay off for live data (they hand off). CBTF still uses the saved
+fixture page.
 
 ### Optional: real models
 

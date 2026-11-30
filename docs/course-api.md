@@ -24,7 +24,11 @@ what it posts back (`backend/app/courses/live.py`). Findings since the notes bel
   hours. `69600000` is 1:20 PM and the exam `74700000`–`81900000` is 2:45–4:45 PM, both
   standard UW slots. Inferred from the captured data, not confirmed by UW.
 - **Term codes**: `1` + two digits of the academic year's end + `2` fall / `4` spring /
-  `6` summer. Fits 1272 (Fall 2026); 1274 and 1276 are **UNCONFIRMED**.
+  `6` summer. 1272 (Fall 2026) and 1274 (Spring 2027) both returned live data from the extension
+  on 2026-11-30; 1276 is **UNCONFIRMED**. Course search offers
+  only Fall 2026 (1272) and Spring 2027 (1274), chosen in the side panel or named in the message
+  (`backend/app/courses/terms.py`); both the search and the packages lookup use that code, and
+  results for any other term are discarded.
 - `GET /api/search/v2/aggregate` returns 404; the terms endpoint is still unknown.
 - Live seat **watching** is not built: automated polling still needs DoIT's answer.
 

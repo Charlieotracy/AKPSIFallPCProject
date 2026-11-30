@@ -4,6 +4,9 @@ A guide for someone new to the project. It explains what the system does, what e
 how a request travels through all of them, and who built what. Read it top to bottom once; after
 that, the code map (§6) and glossary (§9) are the quick references.
 
+Demo: the [README GIF](assets/jev-uw-live-demo.gif) shows live course search for both semesters
+and a CBTF fixture booking.
+
 Related docs: [demo-script.md](demo-script.md) (run the demo), [contracts.md](contracts.md)
 (every endpoint and message), [jev-uw-team-plan.md](../jev-uw-team-plan.md) (original plan).
 
@@ -23,7 +26,7 @@ It covers four areas ("modules"):
 
 | Module | Real-world system | What this build does |
 | --- | --- | --- |
-| `courses` | Course Search & Enroll | Searches a **fixture** catalog (default) or **UW's live public course search** via the browser; ranks sections; watches for open seats (fixture only) |
+| `courses` | Course Search & Enroll | Searches a **fixture** catalog (default) or **UW's live public course search** via the browser, for Fall 2026 or Spring 2027; ranks sections; watches for open seats (fixture only) |
 | `cbtf` | Computer-Based Testing Facility exam slots | Books on a **saved fixture page** with enforced confirmation |
 | `uhs` | University Health Services | Explains how to book (online or by phone) |
 | `tickets` | Badgers athletics tickets | Points to official channels; never buys |
@@ -49,7 +52,7 @@ real public data, read-only, from the student's browser (§4.4).
 | Conversation (P4) | **Jeffrey Yao** | Turning a message into structured parameters (Claude), follow-up questions, reply wording, `POST /chat` |
 | Jev layer + evals (P5) | **Ari Bajaj** | `decide()` (the one door to Jev), the question library, thresholds, labeled test sets |
 | Site integrations (P6) | **Charlie Tracy** | Repo setup. The browser-automation part was not on any branch; it was built in the integration (§4.3) |
-| Final integration | **nav k**, with Claude Code | Real Jev through OpenRouter, live evals, start script, CI. The integration commit `2266dca` connected everything (§4–5) |
+| Final integration | **nav k**, with Claude Code | Real Jev through OpenRouter, live evals, start script, CI. The integration commit `2266dca` connected everything (§4–5). Later: the course-semester selector (`d5d40f3`, §4.4) |
 
 How good is real Jev? On the team's labeled tests (`evals/README.md`):
 
@@ -211,7 +214,13 @@ Details Rohan worked out from the real data:
 - **Meeting times:** these arrive as milliseconds in Central Standard Time and are shifted 6 hours
   (69600000 → 1:20 PM). This was inferred from captured data, not confirmed by UW.
 - **Term codes:** `1` + last two digits of the academic year's end + season digit (2 fall,
-  4 spring, 6 summer). 1272 = Fall 2026 is confirmed; 1274/1276 are inferred.
+  4 spring, 6 summer). 1272 (Fall 2026) and 1274 (Spring 2027) both returned live data in
+  browser QA on 2026-11-30; 1276 is still inferred.
+- **Choosing the semester:** a selector above the chat input offers Fall 2026 and Spring 2027.
+  It's saved as a preference and sent with each message. A semester named in the message wins
+  ("…for Spring 2027"). Both UW requests use that code, any data for another term is discarded
+  (in the browser and again on the backend), and cards show which semester they're for.
+  Fixture mode only has Spring 2027 and says so rather than relabeling it.
 - **Not live yet:** seat **watching** on live data still hands off, because automated polling
   needs UW IT's approval.
 - **Diagnostics:** Settings → "Test live course API" checks whether UW answers this browser.
@@ -310,6 +319,7 @@ The panel shows this as a "Your next step" card.
 | `backend/app/agent/offline.py` | No-key extraction and decisions | integration |
 | `backend/app/courses/` | Fixture course source, parser, ranking | integration (on Rohan's API notes) |
 | `backend/app/courses/live.py`, `POST /course-result` | Live course results: term codes, time fix, ranking | Rohan |
+| `backend/app/courses/terms.py`, `extension/lib/terms.ts` | Supported semesters, parsing "spring 27", selector defaults | integration |
 | `extension/lib/adapters/enrollLive.ts`, `enrollProbe.ts` | Browser-side UW course search; Settings probe | Rohan |
 | `backend/app/watchers/` | Seat watches, alerts | integration (P3 scope) |
 | `backend/app/services/actions.py`, `app/api/actions.py` | run / select / confirm / commit / verify | integration |
@@ -331,18 +341,21 @@ The panel shows this as a "Your next step" card.
 
 **Verified:**
 
-- 314 backend tests and 41 extension tests after Rohan's live-search change. The backend suite
-  was 303 on both SQLite and PostgreSQL 15 before it.
+- 335 backend tests (SQLite and PostgreSQL 15) and 47 extension tests, after the semester
+  selector.
 - A 23-step scripted walkthrough (`backend/scripts/demo_walkthrough.py`).
-- nav k's manual run of the installed extension with live Jev: course search, CBTF booking
-  (PTF-12031430) and a seat alert.
+- nav k's manual runs of the installed extension with live Jev:
+  - fixture course search and a seat alert;
+  - CBTF booking (PTF-12031430);
+  - live UW search for CS 354 in Fall 2026 (LEC 001, 34 open) and, after switching the selector,
+    Spring 2027 (LEC 010, 35 open), as recorded in the README GIF.
 
 ---
 
 ## 8. What isn't real yet, and why
 
 - **Live course data:**
-  - **Search** works live through the browser (§4.4).
+  - **Search** works live through the browser for Fall 2026 and Spring 2027 (§4.4).
   - Seat **watching** on live data waits on UW IT (DoIT) permission to poll.
   - **Enrolling** needs a logged-in "cart" adapter behind the same confirm token.
   - The search filter body and the spring/summer term codes are still best guesses (see
@@ -370,4 +383,5 @@ The panel shows this as a "Your next step" card.
 | MV3 | Manifest V3, Chrome's current extension format |
 | Offline mode | No API keys: rules replace Claude and Jev; same answers every run |
 | Task | One student request stored in the database, with a status and version |
+| Term code | UW's semester id: 1272 = Fall 2026, 1274 = Spring 2027 |
 | Watch | A saved instruction to alert the student when a section has an open seat |
