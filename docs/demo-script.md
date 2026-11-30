@@ -7,8 +7,8 @@ fixture data: no UW site is contacted and nothing real is booked.
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Backend tests (SQLite and PostgreSQL 16) | `cd backend && uv run pytest -q` | 303 passed, 1 skipped (live-Claude test) |
-| Migrations up/down/up and `alembic check` (SQLite and PostgreSQL) | see `backend/README.md` | pass |
+| Backend tests (SQLite and local PostgreSQL 15; CI runs 16) | `cd backend && uv run pytest -q` | 303 passed, 1 skipped (live-Claude test) |
+| Migrations up/down/up and `alembic check` (SQLite and local PostgreSQL 15) | see `backend/README.md` | pass |
 | Extension typecheck, unit tests, build | `cd extension && npm run compile && npm test && npm run build` | 29 tests pass; build in `extension/.output/chrome-mv3` |
 | HTTP walkthrough of this whole script | `cd backend && uv run python scripts/demo_walkthrough.py --base-url http://127.0.0.1:8000` | 23 checks PASS (offline mode, fresh DB) |
 | Background watcher alerts without a manual check | section 2, step 5 | alert after 33 s with `WATCH_POLL_SECONDS=15` |
